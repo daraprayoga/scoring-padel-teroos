@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.240</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.241</div>
     </div>
   </div>
 
@@ -43370,6 +43370,43 @@ html.pt-vtx *, html.pt-vtx *::before, html.pt-vtx *::after{ transition:none !imp
       );
     }).catch(function () {});
     vt.finished.then(done, done);
+  }, true);
+})();
+</script>
+<script id="codex-revision-v073241-js">
+/* v0.73.241 -- MODE NONTON: coba uncensor klasemen sekarang ngasih notif.
+   Sebelumnya: di tab Klasemen viewer, switch "Sensor" cuma kelihatan bisa di-tap. Tap-nya ngebalik
+   state.redactMode (switch pindah ke off) tapi klasemen TETAP disensor, karena viewer punya kunci
+   sendiri (viewerLocked, v0.73.158) sampai sesi di-End. Hasilnya: kelihatan rusak, gak ada penjelasan.
+   Sekarang (viewer-mode && !state.ended): tap Sensor ditahan (switch gak ikut berubah) + toast.
+   Tombol Podium yang masih redup (pointer-events:none -> klik jatuh ke parent) dicek via koordinat tap.
+   Begitu sesi di-End listener ini diam, perilaku lama jalan. */
+(function () {
+  'use strict';
+  var MSG = '\uD83D\uDD12 Klasemen baru terbuka setelah sesi selesai';
+  function locked() {
+    return document.body.classList.contains('viewer-mode') && typeof state !== 'undefined' && !state.ended;
+  }
+  function inside(el, x, y) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+  document.addEventListener('click', function (e) {
+    try {
+      if (!locked()) return;
+      var t = e.target && e.target.closest ? e.target.closest('#blurToggle') : null;
+      if (t) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (typeof showToast === 'function') showToast(MSG);
+        return;
+      }
+      var pods = document.querySelectorAll('[data-action="podium"]');
+      for (var i = 0; i < pods.length; i++) {
+        if (inside(pods[i], e.clientX, e.clientY)) { if (typeof showToast === 'function') showToast(MSG); return; }
+      }
+    } catch (err) {}
   }, true);
 })();
 </script>
