@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.239</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.240</div>
     </div>
   </div>
 
@@ -43325,5 +43325,53 @@ body.viewer-mode.has-bottom-nav{ padding-bottom:0 !important; }
   body.viewer-mode #view-overview{ zoom:1.5; }
 }
 </style>
+<style id="codex-revision-v073240-css">
+/* v0.73.240 -- efek ganti tema: circular reveal dari tombol sun/moon (View Transitions API).
+   Referensi Oka: dashboard Vessa (GIF): tema baru melebar sebagai lingkaran dari toggle.
+   Fallback tanpa startViewTransition / reduced-motion: ganti instan seperti sebelumnya. */
+html{ --pt-vt-dur:520ms; }
+::view-transition-old(root),
+::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+::view-transition-old(root){ z-index:1; }
+::view-transition-new(root){ z-index:2; }
+/* matiin transisi warna biasa selama reveal, biar snapshot "baru" langsung bersih (header punya transition .3s) */
+html.pt-vtx *, html.pt-vtx *::before, html.pt-vtx *::after{ transition:none !important; }
+</style>
+<script id="codex-revision-v073240-js">
+(function () {
+  'use strict';
+  var btn = document.getElementById('themeToggleBtn');
+  if (!btn) return;
+  var root = document.documentElement, replaying = false, busy = false;
+  function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  window.addEventListener('click', function (e) {
+    if (replaying) return;
+    var t = e.target && e.target.closest && e.target.closest('#themeToggleBtn');
+    if (!t) return;
+    if (typeof document.startViewTransition !== 'function' || reduced()) return; /* fallback: handler lama jalan normal */
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add('pt-vtx');
+    function flip() { replaying = true; try { btn.click(); } finally { replaying = false; } }
+    function done() { root.classList.remove('pt-vtx'); busy = false; }
+    var vt;
+    try { vt = document.startViewTransition(flip); }
+    catch (err) { flip(); done(); return; }
+    vt.ready.then(function () {
+      var dur = parseInt(getComputedStyle(root).getPropertyValue('--pt-vt-dur'), 10) || 520;
+      root.animate(
+        { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: dur, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(function () {});
+    vt.finished.then(done, done);
+  }, true);
+})();
+</script>
 </body>
 </html>
