@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.241</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.242</div>
     </div>
   </div>
 
@@ -43408,6 +43408,80 @@ html.pt-vtx *, html.pt-vtx *::before, html.pt-vtx *::after{ transition:none !imp
       }
     } catch (err) {}
   }, true);
+})();
+</script>
+<style id="codex-revision-v073242-css">
+/* v0.73.242 -- kartu profil pemain: bagian atas diringkas supaya area scroll Match History lebih lega.
+   Admin & viewer pakai modal yang sama (#playerProfileModal), jadi satu perubahan berlaku di dua mode.
+   Sebelum: header + 2 baris tile (8 stat) + 2 kartu insight tinggi ~ 330px sebelum riwayat mulai.
+   Sesudah: header rapat, 1 baris 4 tile (Points, Win Rate, W-L, +/-) + 1 baris keterangan kecil (GP, seri, bonus),
+   dan insight Best partner / Toughest opponent jadi kartu pendek (nama + rekor di kiri, persen di kanan). */
+#playerProfileModal .pp-panel{ max-height:92dvh; }
+.pp-header{ padding:10px 20px 8px; }
+.pp-rank-badge{ margin-bottom:2px; }
+.pp-name{ font-size:24px; }
+.pp-stats-grid{ gap:6px; padding:10px 20px 6px; }
+.pp-stat{ padding:7px 6px; border-radius:10px; }
+.pp-stat-val{ font-size:20px; }
+.pp-stat-sub{ grid-column:1 / -1; text-align:center; font-size:11px; font-weight:700; letter-spacing:.3px; color:#6c8633; padding-top:2px; }
+html.dark .pp-stat-sub{ color:var(--cream-dim); }
+#ppInsights{ gap:6px; padding:0 20px 8px; }
+#ppInsights .pp-ins{
+  display:grid; grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"key key" "name pct" "rec rec";
+  column-gap:8px; align-items:center; padding:8px 10px; border-radius:10px;
+}
+#ppInsights .pp-ins-key{ grid-area:key; font-size:8.5px; letter-spacing:1px; white-space:nowrap; }
+#ppInsights .pp-ins-name{ grid-area:name; font-size:13px; margin-top:2px; -webkit-line-clamp:1; }
+#ppInsights .pp-ins-pct{ grid-area:pct; font-size:24px; margin-top:0; letter-spacing:-.5px; }
+#ppInsights .pp-ins-pct span{ font-size:13px; }
+#ppInsights .pp-ins-games{ display:none; }
+#ppInsights .pp-ins-rec{ grid-area:rec; font-size:10.5px; margin-top:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* admin: tombol host jadi pil kecil, catatan panjangnya disembunyiin (badge "Host · di luar podium" sudah ngejelasin) */
+.pp-host-btn{ margin:6px 0 0; min-height:30px; padding:0 12px; font-size:12px; }
+.pp-host-note{ display:none; }
+.pp-history-label{ padding:0 20px 6px; }
+.pp-history{ padding:0 12px 10px; gap:5px; }
+.pp-match-row{ padding:8px 12px; }
+</style>
+<script id="codex-revision-v073242-js">
+/* v0.73.242 -- ringkas grid stat: 8 tile -> 4 tile + 1 baris keterangan. Data diambil dari tile yang
+   dirender showPlayerProfile (urutan tetap: GP, Wins, Losses, Win Rate, +/-, Points, Draws, Bonus),
+   jadi angka tetap satu sumber. Kalau strukturnya beda dari yang diharapkan, dibiarkan apa adanya. */
+(function () {
+  'use strict';
+  var _sp = window.showPlayerProfile;
+  if (typeof _sp !== 'function') return;
+  function compact() {
+    var g = document.getElementById('ppStatsGrid');
+    if (!g) return;
+    var t = g.querySelectorAll('.pp-stat');
+    if (t.length !== 8) return;
+    var v = [], gold = [];
+    t.forEach(function (el, i) {
+      var val = el.querySelector('.pp-stat-val');
+      v[i] = val ? val.textContent.trim() : '';
+      gold[i] = !!(val && val.classList.contains('gold'));
+    });
+    function tile(val, key, g2) {
+      return '<div class="pp-stat"><div class="pp-stat-val' + (g2 ? ' gold' : '') + '">' + val + '</div><div class="pp-stat-key">' + key + '</div></div>';
+    }
+    var sub = [v[0] + ' GP'];
+    if (v[6] && v[6] !== '0') sub.push(v[6] + ' seri');
+    if (v[7] && v[7] !== '\u2014') sub.push('bonus ' + v[7]);
+    g.innerHTML =
+      tile(v[5], 'Points', false) +
+      tile(v[3], 'Win Rate', gold[3]) +
+      tile(v[1] + '\u2013' + v[2], 'W\u2013L', gold[1]) +
+      tile(v[4], '+/\u2212', gold[4]) +
+      '<div class="pp-stat-sub">' + sub.join(' \u00b7 ') + '</div>';
+  }
+  window.showPlayerProfile = function () {
+    var r = _sp.apply(this, arguments);
+    try { compact(); } catch (e) { console.warn('[v242] compact', e); }
+    return r;
+  };
+  try { showPlayerProfile = window.showPlayerProfile; } catch (e) {}
 })();
 </script>
 </body>
