@@ -4015,7 +4015,7 @@ try {
           </div>
           <div class="format-card" data-format="club_sparing">
             <h3>Club Sparing</h3>
-            <p>Fix pair, antar klub. Tiap match dipaksa lintas klub (Klub A vs Klub B). Skor + pemenang kategori dihitung terpisah dari klasemen pair.</p>
+            <p>Antar klub. Tiap match dipaksa lintas klub (Klub A vs Klub B). Partner tetap (fix pair) atau rotasi (lineup diisi per game). Skor + pemenang kategori dihitung terpisah dari klasemen pair.</p>
           </div>
           <div class="format-card locked" data-format="tourney" id="tourneyFormatCard">
             <h3><svg class="icn" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><use href="#i-trophy"/></svg>Tournament <span class="lock-badge" id="tourneyLock"><svg class="icn" width="11" height="11" style="vertical-align:-1px;"><use href="#i-lock"/></svg></span></h3>
@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.242</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.243</div>
     </div>
   </div>
 
@@ -43483,6 +43483,737 @@ html.dark .pp-stat-sub{ color:var(--cream-dim); }
   };
   try { showPlayerProfile = window.showPlayerProfile; } catch (e) {}
 })();
+</script>
+<style id="codex-revision-v073243-css">
+/* v0.73.243: Club Sparing, Partner Rotasi */
+
+/* ---- setup ---- */
+.rot-toggle-wrap{margin:0 0 14px;}
+.rot-toggle-wrap>label{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--cream-dim);margin-bottom:6px;}
+.rot-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--primary-dark);border:1px solid var(--border);}
+.rot-seg button{border:0;background:transparent;color:var(--cream-dim);font-weight:800;font-size:13px;padding:8px 20px;border-radius:999px;cursor:pointer;min-height:36px;}
+.rot-seg button.on{background:var(--green);color:var(--primary);}
+.rot-seg button:disabled{opacity:.55;cursor:default;}
+.rot-toggle-wrap .control-hint{margin-top:6px;}
+.rot-roster-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.rot-roster-grid label{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--cream-dim);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rot-roster-grid textarea{width:100%;resize:vertical;min-height:150px;background:var(--primary-dark);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--cream);font-size:14px;line-height:1.5;}
+.rot-roster-grid textarea:disabled{opacity:.6;}
+@media (max-width:420px){.rot-roster-grid{gap:8px;}}
+
+/* ---- toolbar lineup ---- */
+#rotBar{margin:0 0 10px;padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);}
+.rot-bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.rot-bar-title{font-size:13px;font-weight:700;color:var(--cream-dim);}
+.rot-bar-title b{color:var(--cream);}
+.rot-bar-btns{display:flex;gap:6px;flex-shrink:0;}
+.rot-btn{border:1px solid var(--border-strong);background:transparent;color:var(--cream);font-weight:800;font-size:12px;padding:0 14px;min-height:34px;border-radius:999px;cursor:pointer;}
+.rot-btn-main{background:var(--green);border-color:var(--green);color:var(--primary);}
+.rot-rest{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0;}
+.rot-rest-lbl{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--cream-dim);flex-shrink:0;}
+.rot-rest-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px 0;}
+.rot-rest-chips::-webkit-scrollbar{display:none;}
+.rot-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;font-weight:700;color:var(--cream);padding:3px 4px 3px 10px;border-radius:999px;background:var(--primary-dark);border:1px solid var(--border);}
+.rot-chip b{font-size:10px;font-weight:800;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:var(--green);color:var(--primary);}
+.rot-none{font-size:12px;color:var(--cream-dim);font-style:italic;}
+
+/* ---- court card ---- */
+.sb-court-card.rot-card .sb-team{gap:6px;}
+.rot-club{font-size:9px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--cream-dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85;}
+.sb-court-card.rot-card .sb-team.right .rot-club{text-align:right;}
+button.sb-player.rot-slot{appearance:none;-webkit-appearance:none;border:1px dashed transparent;background:transparent;color:inherit;font-family:inherit;text-align:inherit;cursor:pointer;padding:6px 8px;margin:0;border-radius:10px;width:100%;max-width:100% !important;min-height:34px;}
+button.sb-player.rot-slot:not(.empty){border-color:transparent;}
+button.sb-player.rot-slot.empty{border-color:var(--border-strong);color:var(--cream-dim);font-weight:600 !important;font-style:italic;opacity:.9;}
+.sb-team.right button.sb-player.rot-slot{text-align:right;}
+div.sb-player.rot-slot.empty{opacity:.45;font-style:italic;}
+.sb-court-card.rot-pending .sb-score-box{opacity:.4;}
+.sb-court-card.rot-pending .sb-score-input{pointer-events:none;}
+/* viewer: pensil rename + slot gak interaktif */
+body.viewer-mode .rot-club{opacity:.7;}
+
+/* ---- picker sheet ---- */
+#rotSheet{position:fixed;inset:0;z-index:100060;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,19,7,.62);opacity:0;pointer-events:none;transition:opacity .22s ease;}
+#rotSheet.show{opacity:1;pointer-events:all;}
+.rot-sheet-panel{width:100%;max-width:520px;max-height:82dvh;display:flex;flex-direction:column;background:var(--primary);color:var(--cream);border-radius:26px 26px 0 0;border:1px solid var(--border);border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.28);transform:translateY(100%);transition:transform .3s cubic-bezier(.22,1,.36,1);padding-bottom:max(14px,env(safe-area-inset-bottom,0px));}
+#rotSheet.show .rot-sheet-panel{transform:translateY(0);}
+.rot-sheet-handle{width:40px;height:4px;border-radius:2px;background:var(--border-strong);margin:10px auto 0;flex-shrink:0;opacity:.6;}
+.rot-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 18px 6px;flex-shrink:0;}
+.rot-sheet-title{font-size:18px;font-weight:800;line-height:1.2;}
+.rot-sheet-sub{font-size:12px;font-weight:600;color:var(--cream-dim);margin-top:2px;}
+.rot-sheet-x{border:0;background:transparent;color:var(--cream-dim);font-weight:800;font-size:13px;padding:6px 4px;cursor:pointer;min-height:34px;}
+.rot-add{display:flex;gap:8px;padding:6px 18px 10px;flex-shrink:0;}
+.rot-add input{flex:1;min-width:0;background:var(--primary-dark);border:1px solid var(--border);border-radius:999px;padding:0 14px;min-height:38px;color:var(--cream);font-size:16px;}
+.rot-sheet-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 6px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;}
+.rot-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);color:var(--cream);border-radius:14px;padding:0 14px;min-height:48px;cursor:pointer;font-family:inherit;}
+.rot-row-name{flex:1;min-width:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rot-row-gp{font-size:12px;font-weight:800;color:var(--cream-dim);flex-shrink:0;min-width:40px;text-align:right;}
+.rot-row.mine{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);}
+.rot-row.used{opacity:.62;}
+.rot-tag{font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 8px;border-radius:999px;background:var(--primary-dark);color:var(--cream-dim);white-space:nowrap;flex-shrink:0;}
+.rot-tag.rest{background:var(--green);color:var(--primary);}
+.rot-tag.mine{background:var(--green);color:var(--primary);}
+.rot-tag.moved{background:transparent;border:1px solid var(--border-strong);}
+.rot-sheet-foot{display:flex;justify-content:center;padding:8px 18px 0;flex-shrink:0;}
+body.rot-on #openStatusBtn{display:none !important;}
+
+/* setup: tombol yang ngurusin pair gak relevan di mode rotasi */
+body.rot-setup #shuffleBtn,body.rot-setup #resetNamesBtn{display:none !important;}
+.rot-roster-grid textarea:focus,.rot-add input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 2px rgba(82,102,39,.22);}
+button.sb-player.rot-slot:not(.empty){border-color:var(--border);}
+
+/* klasemen klub: baris form (titik) & legenda kompensasi gak relevan */
+body.rot-on #standingBody tr.standing-form-row{display:none !important;}
+body.rot-on #bonusLegend{display:none !important;}
+
+/* info rotasi/jadwal berbasis pair gak relevan: bar Lineup + Istirahat udah gantiin */
+body.rot-on #sbRest,body.rot-on #rpSitout,body.rot-on #rpGpBehind,body.rot-on #rpNext,body.rot-on #openScheduleBtn{display:none !important;}
+
+</style>
+<script id="codex-revision-v073243-js">
+/* v0.73.243: Club Sparing, opsi "Partner: Rotasi".
+   Fix pair diganti roster pemain per klub. Lineup tiap court diisi manual
+   sebelum game (tombol Saran bantu ngisi). Skor baru bisa diinput kalau
+   4 nama di court itu lengkap.
+
+   Cara kerja (sengaja numpang jalur pair yang udah ada):
+   - Tiap kombinasi 2 pemain jadi "pair virtual" otomatis saat lineup lengkap
+     (state.pairNames / pairClubs / playerStatus ikut tumbuh). Jadi tally klub,
+     podium, viewer, Firebase, JSON backup tetap pakai kode lama.
+   - Sisi kiri court = Klub A, kanan = Klub B (sparing selalu lintas klub).
+   - Match belum lengkap: teamA/teamB = [] dan nama parsial di
+     teamAPlayers/teamBPlayers ('' = slot kosong).
+   - Roster disimpan di state.rotRoster {A:[],B:[]}; teks setup di
+     state.rotTxtA / state.rotTxtB. Semua ikut jalur save yang ada. */
+(function () {
+  'use strict';
+  if (typeof state === 'undefined') return;
+
+  function isRot() { return !!(state && state.format === 'club_sparing' && state.sparingRot); }
+  window.isRot = isRot;
+
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+  function esc(s) {
+    if (typeof escapeHtml === 'function') return escapeHtml(String(s == null ? '' : s));
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function toast(msg) { try { if (typeof showToast === 'function') showToast(msg); } catch (e) {} }
+  function viewer() { return typeof IS_VIEWER !== 'undefined' && IS_VIEWER; }
+  function persist() {
+    try { if (typeof saveState === 'function') saveState(); } catch (e) {}
+    try { if (typeof pushToFirebase === 'function' && !viewer() && state.started) pushToFirebase(); } catch (e) {}
+  }
+  function lbl(side) { try { return clubLabel(side); } catch (e) { return side === 'B' ? 'Club B' : 'Club A'; } }
+  function badge(side) { try { return clubBadgeLabel(side); } catch (e) { return side; } }
+
+  /* ---------- roster ---------- */
+  function parseRoster(txt) {
+    var seen = {}, out = [];
+    String(txt || '').split(/[\n,;]+/).forEach(function (s) {
+      s = s.replace(/^\s*\d+\s*[.)\-]\s*/, '').trim();
+      if (!s) return;
+      var k = norm(s);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(s);
+    });
+    return out;
+  }
+  function roster(club) {
+    var r = state.rotRoster;
+    return (r && Array.isArray(r[club])) ? r[club] : [];
+  }
+  function inRoster(name) {
+    var k = norm(name);
+    return roster('A').concat(roster('B')).some(function (n) { return norm(n) === k; });
+  }
+
+  /* ---------- pair virtual ---------- */
+  function pairKey(a, b) { var x = norm(a), y = norm(b); return x < y ? x + '|' + y : y + '|' + x; }
+  function rotPairId(club, n1, n2) {
+    var k = pairKey(n1, n2);
+    for (var i = 0; i < state.pairNames.length; i++) {
+      if ((state.pairClubs[i] === 'B' ? 'B' : 'A') !== club) continue;
+      var p = state.pairNames[i] || [];
+      if (pairKey(p[0], p[1]) === k) return i;
+    }
+    var id = state.pairNames.length;
+    state.pairNames.push([n1, n2]);
+    state.pairClubs[id] = club;
+    state.pairs = state.pairNames.length;
+    if (Array.isArray(state.playerStatus)) state.playerStatus[id] = 'available';
+    return id;
+  }
+  function shell(c) {
+    return { court: c, teamA: [], teamB: [], teamAPlayers: ['', ''], teamBPlayers: ['', ''], scoreA: 0, scoreB: 0, rot: true };
+  }
+  function resolve(m) {
+    ['A', 'B'].forEach(function (side) {
+      var names = side === 'A' ? m.teamAPlayers : m.teamBPlayers;
+      var key = side === 'A' ? 'teamA' : 'teamB';
+      m[key] = (names[0] && names[1]) ? [rotPairId(side, names[0], names[1])] : [];
+    });
+  }
+  function lineupState(m) {
+    var a = (m.teamAPlayers || []).filter(Boolean).length;
+    var b = (m.teamBPlayers || []).filter(Boolean).length;
+    if (a === 2 && b === 2) return 'full';
+    if (a + b === 0) return 'empty';
+    return 'partial';
+  }
+  function scored(m) { return (m.scoreA || 0) !== 0 || (m.scoreB || 0) !== 0; }
+
+  /* ---------- statistik dari ronde sebelum idx ---------- */
+  function stats(uptoIdx) {
+    var gp = {}, last = {}, partner = {}, opp = {};
+    roster('A').concat(roster('B')).forEach(function (n) { gp[n] = 0; last[n] = -1; });
+    for (var r = 0; r < uptoIdx; r++) {
+      var rd = state.rounds[r];
+      if (!rd || !rd.matches) continue;
+      rd.matches.forEach(function (m) {
+        if (!m || !m.teamAPlayers || lineupState(m) !== 'full') return;
+        var a = m.teamAPlayers, b = m.teamBPlayers;
+        [a, b].forEach(function (side) {
+          side.forEach(function (n) { gp[n] = (gp[n] || 0) + 1; last[n] = r; });
+          var k = pairKey(side[0], side[1]); partner[k] = (partner[k] || 0) + 1;
+        });
+        a.forEach(function (x) { b.forEach(function (y) { var k2 = pairKey(x, y); opp[k2] = (opp[k2] || 0) + 1; }); });
+      });
+    }
+    return { gp: gp, last: last, partner: partner, opp: opp };
+  }
+  function placedMap(rd) {
+    var map = {};
+    (rd.matches || []).forEach(function (m, mi) {
+      ['A', 'B'].forEach(function (side) {
+        var arr = side === 'A' ? m.teamAPlayers : m.teamBPlayers;
+        (arr || []).forEach(function (n, slot) { if (n) map[norm(n)] = { mi: mi, side: side, slot: slot }; });
+      });
+    });
+    return map;
+  }
+
+  /* ---------- edit lineup ---------- */
+  function setSlot(roundIdx, mi, side, slot, name) {
+    var rd = state.rounds[roundIdx]; if (!rd) return;
+    var m = rd.matches[mi]; if (!m) return;
+    if (!m.teamAPlayers) m.teamAPlayers = ['', ''];
+    if (!m.teamBPlayers) m.teamBPlayers = ['', ''];
+    if (name) {
+      var at = placedMap(rd)[norm(name)];
+      if (at && !(at.mi === mi && at.side === side && at.slot === slot)) {
+        var om = rd.matches[at.mi];
+        (at.side === 'A' ? om.teamAPlayers : om.teamBPlayers)[at.slot] = '';
+        resolve(om);
+      }
+    }
+    (side === 'A' ? m.teamAPlayers : m.teamBPlayers)[slot] = name || '';
+    resolve(m);
+  }
+  function addPlayer(club, name) {
+    name = String(name || '').trim();
+    if (!name) return { ok: false, msg: 'Nama kosong' };
+    if (inRoster(name)) return { ok: false, msg: 'Nama itu udah ada di roster' };
+    if (!state.rotRoster) state.rotRoster = { A: [], B: [] };
+    state.rotRoster[club].push(name);
+    return { ok: true };
+  }
+
+  /* ---------- Saran lineup ---------- */
+  function suggest(idx) {
+    var rd = state.rounds[idx]; if (!rd) return 0;
+    var st = stats(idx);
+    var placed = placedMap(rd);
+    function queue(club) {
+      var arr = roster(club).filter(function (n) { return !placed[norm(n)]; });
+      for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+      arr.sort(function (x, y) { return ((st.gp[x] || 0) - (st.gp[y] || 0)) || ((st.last[x] == null ? -1 : st.last[x]) - (st.last[y] == null ? -1 : st.last[y])); });
+      return arr;
+    }
+    var qa = queue('A'), qb = queue('B');
+    function need(arr) { return 2 - (arr || []).filter(Boolean).length; }
+    var courts = [], remA = qa.length, remB = qb.length, totA = 0, totB = 0;
+    rd.matches.forEach(function (m, mi) {
+      if (scored(m)) return;
+      var nA = need(m.teamAPlayers), nB = need(m.teamBPlayers);
+      if (nA + nB === 0) return;
+      if (remA >= nA && remB >= nB) { courts.push({ mi: mi, nA: nA, nB: nB }); remA -= nA; remB -= nB; totA += nA; totB += nB; }
+    });
+    if (!courts.length) return 0;
+
+    /* Siapa main: yang GP-nya paling sedikit WAJIB main (forced). Yang GP-nya seri di
+       batas cuma kandidat, dipilih acak per percobaan supaya kombinasi partner/lawan
+       ikut dioptimasi, bukan siklus himpunan yang sama terus. */
+    function split(q, k) {
+      if (k <= 0) return { forced: [], tied: [], left: 0 };
+      var cut = st.gp[q[k - 1]] || 0;
+      var forced = q.filter(function (n) { return (st.gp[n] || 0) < cut; });
+      var tied = q.filter(function (n) { return (st.gp[n] || 0) === cut; });
+      return { forced: forced, tied: tied, left: k - forced.length };
+    }
+    var spA = split(qa, totA), spB = split(qb, totB);
+    function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function pickSet(sp) { return sp.forced.concat(shuffle(sp.tied).slice(0, sp.left)); }
+    var playedLast = {};
+    if (idx > 0) { Object.keys(st.last).forEach(function (n) { if (st.last[n] === idx - 1) playedLast[n] = 1; }); }
+
+    function build(sa, sb) {
+      var ia = 0, ib = 0, out = [], cost = 0;
+      courts.forEach(function (c) {
+        var m = rd.matches[c.mi];
+        var A = (m.teamAPlayers || ['', '']).slice(), B = (m.teamBPlayers || ['', '']).slice();
+        for (var s2 = 0; s2 < 2; s2++) { if (!A[s2]) A[s2] = sa[ia++]; if (!B[s2]) B[s2] = sb[ib++]; }
+        cost += 4 * ((st.partner[pairKey(A[0], A[1])] || 0) + (st.partner[pairKey(B[0], B[1])] || 0));
+        A.forEach(function (x) { B.forEach(function (y) { cost += (st.opp[pairKey(x, y)] || 0); }); });
+        A.concat(B).forEach(function (n) { if (playedLast[n]) cost += 0.5; });
+        out.push({ mi: c.mi, A: A, B: B });
+      });
+      return { cost: cost, out: out };
+    }
+    var best = null;
+    for (var a = 0; a < 600; a++) {
+      var cand = build(shuffle(pickSet(spA)), shuffle(pickSet(spB)));
+      if (!best || cand.cost < best.cost) best = cand;
+      if (best.cost === 0) break;
+    }
+    best.out.forEach(function (o) {
+      var m = rd.matches[o.mi];
+      m.teamAPlayers = o.A; m.teamBPlayers = o.B;
+      resolve(m);
+    });
+    return best.out.length;
+  }
+  function clearUnscored(idx) {
+    var rd = state.rounds[idx]; if (!rd) return 0;
+    var n = 0;
+    rd.matches.forEach(function (m) {
+      if (scored(m)) return;
+      if (lineupState(m) === 'empty') return;
+      m.teamAPlayers = ['', '']; m.teamBPlayers = ['', '']; m.teamA = []; m.teamB = []; n++;
+    });
+    return n;
+  }
+  window._rot = { stats: stats, suggest: suggest, setSlot: setSlot, clearUnscored: clearUnscored, parseRoster: parseRoster, rotPairId: rotPairId, lineupState: lineupState };
+
+  /* ---------- generateRound ---------- */
+  var _gen = window.generateRound;
+  if (typeof _gen === 'function') {
+    window.generateRound = function (idx) {
+      if (!isRot()) return _gen.apply(this, arguments);
+      var existing = state.rounds[idx];
+      if (existing && existing.matches && existing.matches.some(function (m) { return lineupState(m) !== 'empty'; })) return; // jangan hapus lineup
+      var usable = Math.max(1, Math.min(state.courts, Math.floor(roster('A').length / 2), Math.floor(roster('B').length / 2)));
+      var ms = []; for (var c = 0; c < usable; c++) ms.push(shell(c));
+      var rd = { matches: ms, resting: [] };
+      if (existing) state.rounds[idx] = rd; else state.rounds.push(rd);
+    };
+    try { generateRound = window.generateRound; } catch (e) {}
+  }
+
+  /* ---------- start: validasi roster ---------- */
+  var _st = window.startTournament;
+  if (typeof _st === 'function') {
+    window.startTournament = function () {
+      var tourney = false; try { tourney = isTourney(); } catch (e) {}
+      if (!isRot() || tourney) return _st.apply(this, arguments);
+      var A = parseRoster(state.rotTxtA), B = parseRoster(state.rotTxtB);
+      if (A.length < 2 || B.length < 2) {
+        alert('Minimal 2 pemain per klub.\n' + lbl('A') + ': ' + A.length + ' pemain\n' + lbl('B') + ': ' + B.length + ' pemain');
+        return;
+      }
+      var seen = {}, dup = [];
+      A.concat(B).forEach(function (n) { var k = norm(n); if (seen[k]) dup.push(n); seen[k] = 1; });
+      if (dup.length) { alert('Nama ganda: ' + dup.join(', ') + '.\nNama harus unik antar semua pemain (tambah inisial kalau beda orang).'); return; }
+      state.rotRoster = { A: A, B: B };
+      state.pairNames = []; state.pairClubs = []; state.pairs = 0; state.manualPairCount = true;
+      state.pairCategoryId = []; state.sparingCategories = [];
+      return _st.apply(this, arguments);
+    };
+    try { startTournament = window.startTournament; } catch (e) {}
+  }
+
+  /* ---------- jangan biarin setup nge-pad pair kosong di sesi rotasi ---------- */
+  ['syncPairCount', 'syncPairNames'].forEach(function (nm) {
+    var orig = window[nm];
+    if (typeof orig !== 'function') return;
+    window[nm] = function () {
+      if (isRot() && state.started) return;
+      return orig.apply(this, arguments);
+    };
+  });
+
+  /* ---------- label format ---------- */
+  var _fl = window.formatLabel;
+  if (typeof _fl === 'function') {
+    window.formatLabel = function (f) {
+      var r = _fl.apply(this, arguments);
+      if (f === 'club_sparing' && isRot()) return r + ' · Rotasi';
+      return r;
+    };
+    try { formatLabel = window.formatLabel; } catch (e) {}
+  }
+
+  /* ---------- gate Next/Add: lineup setengah jadi gak boleh lewat ---------- */
+  var _hra = window.handleRoundAction;
+  if (typeof _hra === 'function') {
+    window.handleRoundAction = function (action) {
+      if (isRot() && !state.ended && !viewer() && (action === 'next' || action === 'add')) {
+        var atEnd = action === 'add' || state.currentRoundIdx === state.rounds.length - 1;
+        var rd = state.rounds[state.currentRoundIdx];
+        if (atEnd && rd) {
+          var bad = [];
+          rd.matches.forEach(function (m, i) { if (lineupState(m) === 'partial') bad.push((state.courtNames && state.courtNames[i]) || ('Court ' + (i + 1))); });
+          if (bad.length) { toast('Lineup belum lengkap: ' + bad.join(', ')); return; }
+        }
+      }
+      return _hra.apply(this, arguments);
+    };
+    try { handleRoundAction = window.handleRoundAction; } catch (e) {}
+  }
+
+  /* =====================  SETUP UI  ===================== */
+  function el(id) { return document.getElementById(id); }
+  function injectSetup() {
+    var cfg = el('configSparing');
+    if (cfg && !el('rotToggle')) {
+      var box = document.createElement('div');
+      box.id = 'rotToggle'; box.className = 'rot-toggle-wrap';
+      box.innerHTML = '<label>Partner</label>' +
+        '<div class="rot-seg" role="group" aria-label="Mode partner">' +
+        '<button type="button" data-rot="0">Tetap</button><button type="button" data-rot="1">Rotasi</button></div>' +
+        '<div class="control-hint" id="rotHint"></div>';
+      var grid = cfg.querySelector('.control-grid');
+      cfg.insertBefore(box, grid || cfg.firstChild.nextSibling);
+      box.querySelectorAll('button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (state.started && state.rounds.length) return;
+          state.sparingRot = b.getAttribute('data-rot') === '1';
+          refreshSetup();
+          try { if (typeof saveState === 'function') saveState(); } catch (e) {}
+        });
+      });
+    }
+    var tp = el('teamPairsCard');
+    if (tp && !el('rotRosterCard')) {
+      var card = document.createElement('div');
+      card.className = 'card'; card.id = 'rotRosterCard'; card.style.display = 'none';
+      card.innerHTML = '<div class="card-title">Pemain · Partner Rotasi</div>' +
+        '<div class="control-hint" style="margin-bottom:10px;">Satu nama per baris (atau pisah koma). Lineup tiap game lo pilih dari daftar ini, jadi gak ada pair tetap. Nama harus unik.</div>' +
+        '<div class="rot-roster-grid">' +
+        '<div><label id="rotLblA"></label><textarea id="rotTxtA" rows="9" placeholder="Nama pemain" autocomplete="off" autocapitalize="words"></textarea><div class="control-hint" id="rotCntA"></div></div>' +
+        '<div><label id="rotLblB"></label><textarea id="rotTxtB" rows="9" placeholder="Nama pemain" autocomplete="off" autocapitalize="words"></textarea><div class="control-hint" id="rotCntB"></div></div>' +
+        '</div><div class="control-hint" id="rotLock" style="display:none;margin-top:8px;">Sesi lagi jalan. Tambah pemain lewat picker lineup di court (tap slot kosong).</div>';
+      tp.parentNode.insertBefore(card, tp.nextSibling);
+      ['A', 'B'].forEach(function (s) {
+        var ta = el('rotTxt' + s);
+        ta.addEventListener('input', function () { state['rotTxt' + s] = ta.value; refreshCounts(); });
+        ta.addEventListener('blur', function () { try { if (typeof saveState === 'function') saveState(); } catch (e) {} });
+      });
+    }
+    ['sparingClubAInput', 'sparingClubBInput'].forEach(function (id) {
+      var i = el(id);
+      if (i && !i._rotBound) { i._rotBound = 1; i.addEventListener('input', function () { try { refreshSetup(); } catch (e) {} }); }
+    });
+  }
+  function refreshCounts() {
+    var a = parseRoster(state.rotTxtA).length, b = parseRoster(state.rotTxtB).length;
+    var ca = el('rotCntA'), cb = el('rotCntB');
+    if (ca) ca.textContent = a + ' pemain';
+    if (cb) cb.textContent = b + ' pemain';
+  }
+  function refreshSetup() {
+    injectSetup();
+    var sp = state.format === 'club_sparing';
+    var rot = sp && !!state.sparingRot;
+    var running = !!(state.started && state.rounds && state.rounds.length);
+    var tg = el('rotToggle');
+    if (tg) {
+      tg.querySelectorAll('button').forEach(function (b) {
+        var on = (b.getAttribute('data-rot') === '1') === rot;
+        b.classList.toggle('on', on);
+        b.disabled = running;
+      });
+      var h = el('rotHint');
+      if (h) h.textContent = running ? 'Gak bisa diganti saat sesi jalan.' : (rot ? 'Rotasi: pasangan ganti tiap game. Lo regis siapa yang main di tiap court sebelum game mulai.' : 'Tetap: pair fix sepanjang sesi.');
+    }
+    var card = el('rotRosterCard');
+    if (card) {
+      card.style.display = rot ? 'block' : 'none';
+      var ta = el('rotTxtA'), tb = el('rotTxtB');
+      if (rot) {
+        if (ta && ta.value !== (state.rotTxtA || '') && document.activeElement !== ta) ta.value = state.rotTxtA || '';
+        if (tb && tb.value !== (state.rotTxtB || '') && document.activeElement !== tb) tb.value = state.rotTxtB || '';
+        var la = el('rotLblA'), lb = el('rotLblB');
+        if (la) la.textContent = 'Pemain ' + lbl('A');
+        if (lb) lb.textContent = 'Pemain ' + lbl('B');
+        if (ta) ta.disabled = running; if (tb) tb.disabled = running;
+        var lk = el('rotLock'); if (lk) lk.style.display = running ? 'block' : 'none';
+        refreshCounts();
+      }
+    }
+    document.body.classList.toggle('rot-setup', rot);
+    var tp = el('teamPairsCard'); if (tp && rot) tp.style.display = 'none';
+    var ps = el('pairsStepper');
+    if (ps) {
+      var ctrl = ps.closest('.control');
+      if (ctrl) { ctrl.style.display = rot ? 'none' : ''; var nx = ctrl.nextElementSibling; if (nx && nx.classList.contains('control')) nx.style.display = rot ? 'none' : ''; }
+    }
+    var pw = el('pairsWarn'); if (pw && rot) pw.style.display = 'none';
+  }
+  var _ucv = window.updateConfigVisibility;
+  if (typeof _ucv === 'function') {
+    window.updateConfigVisibility = function () {
+      var r = _ucv.apply(this, arguments);
+      try { refreshSetup(); } catch (e) { console.warn('[v243] setup', e); }
+      return r;
+    };
+    try { updateConfigVisibility = window.updateConfigVisibility; } catch (e) {}
+  }
+
+  /* reset sesi: buang pair virtual biar mode Tetap bersih */
+  var cr = el('confirmReset');
+  if (cr) cr.addEventListener('click', function () {
+    if (state.sparingRot) {
+      state.pairNames = []; state.pairClubs = []; state.pairCategoryId = [];
+      state.manualPairCount = false;
+      try { syncPairCount(); } catch (e) {}
+      try { if (typeof renderPairsList === 'function') renderPairsList(); } catch (e) {}
+    }
+    try { refreshSetup(); } catch (e) {}
+  });
+
+  /* =====================  COURT UI  ===================== */
+  function courtName(i) { return (state.courtNames && state.courtNames[i]) || ('Court ' + (i + 1)); }
+
+  function ensureBar() {
+    var wrap = el('sbCourts'); if (!wrap) return null;
+    var bar = el('rotBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'rotBar';
+      wrap.parentNode.insertBefore(bar, wrap);
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rot-act]'); if (!b) return;
+        var idx = state.currentRoundIdx;
+        var act = b.getAttribute('data-rot-act');
+        if (act === 'suggest') {
+          var n = suggest(idx);
+          toast(n ? ('Saran: ' + n + ' court terisi') : 'Gak ada yang bisa diisi (slot penuh atau pemain kurang)');
+          persist(); try { renderAll(); } catch (er) {}
+        } else if (act === 'clear') {
+          var c = clearUnscored(idx);
+          toast(c ? ('Lineup ' + c + ' court dikosongin') : 'Gak ada lineup yang bisa dikosongin');
+          persist(); try { renderAll(); } catch (er) {}
+        }
+      });
+    }
+    return bar;
+  }
+
+  function decorate() {
+    var on = isRot() && state.started;
+    document.body.classList.toggle('rot-on', on);
+    var bar = el('rotBar');
+    if (!on) { if (bar) bar.style.display = 'none'; return; }
+    var sn = el('standingNameCol'); if (sn) sn.textContent = 'Klub';
+    var rd = state.rounds[state.currentRoundIdx]; if (!rd) return;
+    bar = ensureBar(); if (!bar) return;
+    bar.style.display = '';
+    var idx = state.currentRoundIdx;
+    var ro = viewer() || state.ended;
+
+    var full = 0; rd.matches.forEach(function (m) { if (lineupState(m) === 'full') full++; });
+    var st = stats(idx), placed = placedMap(rd);
+    var resting = roster('A').concat(roster('B')).filter(function (n) { return !placed[norm(n)]; });
+    var restHtml = resting.length ? resting.map(function (n) { return '<span class="rot-chip" title="GP sebelum round ini">' + esc(n) + '<b>' + (st.gp[n] || 0) + '</b></span>'; }).join('') : '<span class="rot-none">semua main</span>';
+    bar.innerHTML =
+      '<div class="rot-bar-top"><div class="rot-bar-title">Lineup · <b>' + full + '/' + rd.matches.length + '</b> court siap</div>' +
+      (ro ? '' : '<div class="rot-bar-btns"><button type="button" class="rot-btn rot-btn-main" data-rot-act="suggest">Saran</button><button type="button" class="rot-btn" data-rot-act="clear">Kosongkan</button></div>') +
+      '</div><div class="rot-rest"><span class="rot-rest-lbl">Istirahat</span><div class="rot-rest-chips">' + restHtml + '</div></div>';
+
+    var wrap = el('sbCourts'); if (!wrap) return;
+    var cards = wrap.querySelectorAll('.sb-court-card');
+    rd.matches.forEach(function (m, i) {
+      var card = cards[i]; if (!card) return;
+      var ls = lineupState(m);
+      card.classList.toggle('rot-pending', ls !== 'full');
+      card.classList.add('rot-card');
+      ['A', 'B'].forEach(function (side) {
+        var team = card.querySelector('.sb-team.' + (side === 'A' ? 'left' : 'right')); if (!team) return;
+        team.querySelectorAll('.sb-player, .rot-club').forEach(function (p) { p.remove(); });
+        var dot = team.querySelector('.sb-winner-dot');
+        var tag = document.createElement('div');
+        tag.className = 'rot-club rot-club-' + side.toLowerCase();
+        tag.textContent = lbl(side);
+        team.insertBefore(tag, team.firstChild);
+        var names = (side === 'A' ? m.teamAPlayers : m.teamBPlayers) || ['', ''];
+        for (var s = 0; s < 2; s++) {
+          var b = document.createElement(ro ? 'div' : 'button');
+          if (!ro) b.type = 'button';
+          b.className = 'sb-player rot-slot' + (names[s] ? '' : ' empty');
+          b.setAttribute('data-rot-m', i); b.setAttribute('data-rot-side', side); b.setAttribute('data-rot-slot', s);
+          b.textContent = names[s] || (ro ? 'Menunggu' : 'Pilih pemain');
+          team.insertBefore(b, dot || null);
+        }
+      });
+      card.querySelectorAll('.sb-score-input').forEach(function (inp) {
+        inp.disabled = ls !== 'full';
+        if (ls !== 'full') inp.setAttribute('aria-disabled', 'true'); else inp.removeAttribute('aria-disabled');
+      });
+    });
+  }
+
+  /* ---------- picker sheet ---------- */
+  var ctx = null;
+  function ensureSheet() {
+    var sh = el('rotSheet');
+    if (sh) return sh;
+    sh = document.createElement('div');
+    sh.id = 'rotSheet';
+    sh.innerHTML = '<div class="rot-sheet-panel" role="dialog" aria-modal="true"><div class="rot-sheet-handle"></div>' +
+      '<div class="rot-sheet-head"><div><div class="rot-sheet-title" id="rotSheetTitle"></div><div class="rot-sheet-sub" id="rotSheetSub"></div></div>' +
+      '<button type="button" class="rot-sheet-x" id="rotSheetClose" aria-label="Tutup">Tutup</button></div>' +
+      '<div class="rot-add"><input type="text" id="rotAddInp" placeholder="Pemain baru" autocomplete="off" autocapitalize="words"><button type="button" class="rot-btn rot-btn-main" id="rotAddBtn">Tambah</button></div>' +
+      '<div class="rot-sheet-list" id="rotSheetList"></div>' +
+      '<div class="rot-sheet-foot"><button type="button" class="rot-btn" id="rotSheetClear">Kosongkan slot</button></div></div>';
+    document.body.appendChild(sh);
+    sh.addEventListener('click', function (e) {
+      if (e.target === sh || e.target.id === 'rotSheetClose') closeSheet();
+    });
+    el('rotSheetClear').addEventListener('click', function () {
+      if (!ctx) return;
+      setSlot(ctx.idx, ctx.mi, ctx.side, ctx.slot, '');
+      finishAssign();
+    });
+    function doAdd() {
+      if (!ctx) return;
+      var inp = el('rotAddInp');
+      var res = addPlayer(ctx.side, inp.value);
+      if (!res.ok) { toast(res.msg); return; }
+      var nm = inp.value.trim(); inp.value = '';
+      setSlot(ctx.idx, ctx.mi, ctx.side, ctx.slot, nm);
+      finishAssign();
+    }
+    el('rotAddBtn').addEventListener('click', doAdd);
+    el('rotAddInp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+    el('rotSheetList').addEventListener('click', function (e) {
+      var row = e.target.closest('[data-rot-name]'); if (!row || !ctx) return;
+      setSlot(ctx.idx, ctx.mi, ctx.side, ctx.slot, row.getAttribute('data-rot-name'));
+      finishAssign();
+    });
+    return sh;
+  }
+  function finishAssign() {
+    closeSheet();
+    persist();
+    try { renderAll(); } catch (e) { console.warn('[v243] render', e); }
+  }
+  function closeSheet() {
+    var sh = el('rotSheet'); if (sh) sh.classList.remove('show');
+    ctx = null;
+  }
+  function openSheet(mi, side, slot) {
+    var idx = state.currentRoundIdx, rd = state.rounds[idx]; if (!rd) return;
+    ctx = { idx: idx, mi: mi, side: side, slot: slot };
+    var sh = ensureSheet();
+    var m = rd.matches[mi];
+    var cur = ((side === 'A' ? m.teamAPlayers : m.teamBPlayers) || [])[slot] || '';
+    el('rotSheetTitle').textContent = courtName(mi) + ' · ' + lbl(side);
+    el('rotSheetSub').textContent = 'Pilih pemain ' + (slot + 1) + ' · Round ' + (idx + 1);
+    el('rotAddInp').placeholder = 'Pemain baru ' + lbl(side);
+    var st = stats(idx), placed = placedMap(rd);
+    var rows = roster(side).map(function (n) {
+      var at = placed[norm(n)];
+      return { n: n, gp: st.gp[n] || 0, last: st.last[n], at: at, mine: norm(n) === norm(cur) };
+    });
+    rows.sort(function (a, b) {
+      var ap = a.at && !a.mine ? 1 : 0, bp = b.at && !b.mine ? 1 : 0;
+      return (ap - bp) || (a.gp - b.gp) || ((a.last == null ? -1 : a.last) - (b.last == null ? -1 : b.last)) || a.n.localeCompare(b.n);
+    });
+    el('rotSheetList').innerHTML = rows.map(function (r) {
+      var note = '';
+      if (r.mine) note = '<span class="rot-tag mine">dipilih</span>';
+      else if (r.at) note = '<span class="rot-tag moved">pindah dari ' + esc(courtName(r.at.mi)) + '</span>';
+      else if (idx > 0 && r.last === idx - 1) note = '<span class="rot-tag">baru main</span>';
+      else if (idx > 0 && r.last < idx - 1) note = '<span class="rot-tag rest">istirahat ' + (idx - 1 - r.last) + 'x</span>';
+      return '<button type="button" class="rot-row' + (r.mine ? ' mine' : '') + (r.at && !r.mine ? ' used' : '') + '" data-rot-name="' + esc(r.n) + '">' +
+        '<span class="rot-row-name">' + esc(r.n) + '</span>' + note + '<span class="rot-row-gp">' + r.gp + ' GP</span></button>';
+    }).join('') || '<div class="rot-none" style="padding:14px">Roster kosong.</div>';
+    el('rotSheetClear').style.display = cur ? '' : 'none';
+    sh.classList.add('show');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.rot-slot');
+    if (!b || !isRot() || viewer() || state.ended) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    openSheet(parseInt(b.getAttribute('data-rot-m'), 10), b.getAttribute('data-rot-side'), parseInt(b.getAttribute('data-rot-slot'), 10));
+  }, true);
+
+
+  /* ---------- klasemen & podium = level KLUB (pair virtual gak ditampilin) ---------- */
+  var ROT_ID = 1000000; // id entri klub, jauh di atas index pair biar gak nabrak h2h/profil
+  var _cs = window.computeStandings;
+  if (typeof _cs === 'function') {
+    window.computeStandings = function () {
+      if (!isRot()) return _cs.apply(this, arguments);
+      var t = computeClubTally();
+      function mk(side, i) {
+        var x = t[side];
+        return { id: ROT_ID + i, name: lbl(side), points: x.points, wins: x.wins, losses: x.losses, ties: x.ties, diff: x.diff,
+                 games: x.played, winRate: x.played ? x.wins / x.played : 0, bonusPoints: 0, bonus: false, missedGames: 0, club: side };
+      }
+      var arr = [mk('A', 0), mk('B', 1)];
+      var by = state.sortBy || 'wins';
+      arr.sort(function (a, b) {
+        if (by === 'diff') { if (b.points !== a.points) return b.points - a.points; if (b.wins !== a.wins) return b.wins - a.wins; }
+        else if (by === 'winrate') { if (b.winRate !== a.winRate) return b.winRate - a.winRate; if (b.wins !== a.wins) return b.wins - a.wins; }
+        else { if (b.wins !== a.wins) return b.wins - a.wins; if (b.points !== a.points) return b.points - a.points; }
+        return (b.diff - a.diff) || (a.id - b.id);
+      });
+      return arr;
+    };
+    try { computeStandings = window.computeStandings; } catch (e) {}
+  }
+  var _cb = window.clubBadge;
+  if (typeof _cb === 'function') {
+    window.clubBadge = function (id) { if (id >= ROT_ID) return ''; return _cb.apply(this, arguments); };
+    try { clubBadge = window.clubBadge; } catch (e) {}
+  }
+  var _gb = window.genderBadge;
+  if (typeof _gb === 'function') {
+    window.genderBadge = function (id) { if (id >= ROT_ID) return ''; return _gb.apply(this, arguments); };
+    try { genderBadge = window.genderBadge; } catch (e) {}
+  }
+  var _spp = window.showPlayerProfile;
+  if (typeof _spp === 'function') {
+    window.showPlayerProfile = function (id) { if (typeof id === 'number' && id >= ROT_ID) return; return _spp.apply(this, arguments); };
+    try { showPlayerProfile = window.showPlayerProfile; } catch (e) {}
+  }
+
+  /* ---------- hook render ---------- */
+  var _ro = window.renderOverview;
+  if (typeof _ro === 'function') {
+    window.renderOverview = function () {
+      var r = _ro.apply(this, arguments);
+      try { decorate(); } catch (e) { console.warn('[v243] decorate', e); }
+      return r;
+    };
+    try { renderOverview = window.renderOverview; } catch (e) {}
+  }
+  var _rall = window.renderAll;
+  if (typeof _rall === 'function') {
+    window.renderAll = function () {
+      var r = _rall.apply(this, arguments);
+      try { document.body.classList.toggle('rot-on', isRot() && !!state.started); } catch (e) {}
+      return r;
+    };
+    try { renderAll = window.renderAll; } catch (e) {}
+  }
+
+  try { refreshSetup(); } catch (e) { console.warn('[v243] init', e); }
+  /* init app (restore sesi) jalan SEBELUM blok ini kepasang, jadi render pertama
+     sesi rotasi yang di-restore belum ke-dekor. Render ulang sekali di sini. */
+  try { if (isRot() && state.started) { document.body.classList.add('rot-on'); renderAll(); } } catch (e) { console.warn('[v243] re-render', e); }
+})();
+
 </script>
 </body>
 </html>
