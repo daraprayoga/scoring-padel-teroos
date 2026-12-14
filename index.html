@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.243</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.246</div>
     </div>
   </div>
 
@@ -11102,6 +11102,7 @@ async function pullFromFirebase() {
       if (k === 'endedAt' && loaded[k]) state[k] = new Date(loaded[k]);
       else state[k] = loaded[k];
     });
+    if (typeof window.tnAfterRemote === 'function') window.tnAfterRemote();
     // Restore viewer's position if they were browsing a specific round
     if (IS_VIEWER && wasViewing !== null) {
       state.currentRoundIdx = Math.min(savedRoundIdx, state.rounds.length - 1);
@@ -11470,6 +11471,7 @@ saveState = window.saveState;
             if (k === 'endedAt' && loaded[k]) state[k] = new Date(loaded[k]);
             else state[k] = loaded[k];
           });
+          if (typeof window.tnAfterRemote === 'function') window.tnAfterRemote();
 
           const _isTourney = (typeof isTourney === 'function') && isTourney();
 
@@ -44212,6 +44214,818 @@ body.rot-on #sbRest,body.rot-on #rpSitout,body.rot-on #rpGpBehind,body.rot-on #r
   /* init app (restore sesi) jalan SEBELUM blok ini kepasang, jadi render pertama
      sesi rotasi yang di-restore belum ke-dekor. Render ulang sekali di sini. */
   try { if (isRot() && state.started) { document.body.classList.add('rot-on'); renderAll(); } } catch (e) { console.warn('[v243] re-render', e); }
+})();
+
+</script>
+<script id="codex-revision-v073244-js">
+/* v0.73.244 -- FIX: ganti status pemain (late/rest/left/available) ngacak ulang round yang LAGI JALAN.
+   Akar: regenerateUnscoredFutureRounds (Americano ind/team/mix + Mexicano/Mixicano) nyari round pertama
+   tanpa skor, dan itu SELALU round yang lagi dimainin (skor belum masuk). Round itu dibuang dan dibikin
+   ulang dari nol -> pasangan/lawan/court di lapangan berubah di tengah main. Pemain yang baru dateng
+   ("late" -> available) bikin line-up round berjalan hilang.
+   Fix: round berjalan (state.currentRoundIdx) dan semua round bersekor DIJAGA. Cuma round SESUDAH
+   max(round bersekor terakhir, round berjalan) yang dibikin ulang. Jumlah round dijaga. Pemain yang baru
+   available masuk mulai round berikutnya. Format lain (KOTC, Club Sparing) gak berubah. */
+(function () {
+  'use strict';
+  var REGEN = { ind_americano: 1, team_americano: 1, mix_americano: 1, ind_mexicano: 1, team_mexicano: 1, mixicano: 1 };
+  function scored(r) { return !!(r && r.matches && r.matches.some(function (m) { return m.scoreA > 0 || m.scoreB > 0; })); }
+  var _prev = window.regenerateUnscoredFutureRounds;
+  if (typeof _prev !== 'function') return;
+  window.regenerateUnscoredFutureRounds = function () {
+    if (!REGEN[state.format] || !state.rounds || !state.rounds.length || state.ended) return _prev.apply(this, arguments);
+    var last = -1;
+    for (var i = 0; i < state.rounds.length; i++) if (scored(state.rounds[i])) last = i;
+    var cur = Math.min(Math.max(state.currentRoundIdx || 0, 0), state.rounds.length - 1);
+    var protect = Math.max(last, cur);
+    var total = state.rounds.length;
+    if (protect + 1 >= total) return;
+    var kept = state.rounds.slice(0, protect + 1);
+    state.rounds = kept.slice();
+    var g = 0;
+    while (state.rounds.length < total && g++ < total + 5) {
+      var before = state.rounds.length;
+      generateRound(state.rounds.length);
+      if (state.rounds.length === before) break;
+    }
+    kept.forEach(function (r, i) { if (state.rounds[i] !== r) state.rounds[i] = r; });
+    if (state.currentRoundIdx > state.rounds.length - 1) state.currentRoundIdx = Math.max(0, state.rounds.length - 1);
+  };
+  regenerateUnscoredFutureRounds = window.regenerateUnscoredFutureRounds;
+})();
+
+</script>
+<style id="codex-revision-v073245-css">
+/* v0.73.245: toolbar bagan (Pas Layar / 100% / Bagikan) + pinch zoom */
+.ptz-bar { display: flex; gap: 6px; align-items: center; margin: 2px 0 8px; flex-wrap: wrap; }
+.ptz-bar .ptsig-btn { padding: 7px 12px; font-size: 12.5px; min-height: 0; }
+.ptz-bar .ptz-pct { margin-left: auto; font-size: 11.5px; font-weight: 800; letter-spacing: .3px; color: var(--cream-dim, #6b7552); font-variant-numeric: tabular-nums; }
+html.dark .ptz-bar .ptz-pct { color: rgba(236,231,218,.6); }
+.ptb-scroll.ptz-on { touch-action: pan-x pan-y; }
+.ptb-scroll.ptz-on .ptb-wrap { transform-origin: 0 0; }
+
+</style>
+<script id="codex-revision-v073245-js">
+/* v0.73.245 -- TOURNEY: navigasi ala papan live (ide: audience-room ravenstudio).
+   1. Bagan: tombol Pas Layar / 100% / Bagikan + cubit buat zoom (0.2x sampai 2x).
+   2. Deep link hash: #bagan #klasemen #skor #jadwal #pemain buka tab yang sesuai di link nonton.
+      Tap tab ngeganti hash, jadi "Bagikan" selalu nunjuk ke tab yang lagi dilihat.
+   Semua lewat DOM yang udah ada (tab [data-ptk], [data-ptvw], .ptb-scroll). Bagan sendiri gak diubah. */
+(function () {
+  'use strict';
+  var MIN = 0.2, MAX = 2;
+  var mode = 'one';        /* 'one' | 'fit' | angka (hasil cubit) */
+  var consumed = null;
+  var MAP = {
+    bagan: '[data-ptk="bracket"]', bracket: '[data-ptk="bracket"]',
+    klasemen: '[data-ptk="stand"]', standings: '[data-ptk="stand"]',
+    skor: '[data-ptk="score"]', score: '[data-ptk="score"]',
+    jadwal: '[data-ptvw="sched"]', pemain: '[data-ptvw="players"]'
+  };
+  var NAME = { bracket: 'bagan', stand: 'klasemen', score: 'skor', sched: 'jadwal', players: 'pemain' };
+
+  function host() { return document.getElementById('tourneyDrawView'); }
+  function wrapOf(sc) { return sc.querySelector('.ptb-wrap'); }
+  function wOf(wrap) { return parseFloat(wrap.style.width) || wrap.scrollWidth || 1; }
+  function zFor(sc, wrap) {
+    if (mode === 'fit') {
+      var avail = sc.clientWidth - 6;
+      if (avail <= 0) return null;
+      return Math.max(MIN, Math.min(1.6, avail / wOf(wrap)));
+    }
+    return typeof mode === 'number' ? mode : 1;
+  }
+  function apply(sc) {
+    var wrap = wrapOf(sc); if (!wrap) return;
+    var z = zFor(sc, wrap); if (z == null) return;
+    wrap.style.zoom = z === 1 ? '' : String(z);
+    var bar = sc.previousElementSibling;
+    if (bar && bar.classList.contains('ptz-bar')) {
+      var f = bar.querySelector('[data-ptz="fit"]'), o = bar.querySelector('[data-ptz="one"]'), p = bar.querySelector('.ptz-pct');
+      if (f) f.classList.toggle('solid', mode === 'fit');
+      if (o) o.classList.toggle('solid', mode === 'one');
+      if (p) p.textContent = Math.round(z * 100) + '%';
+    }
+  }
+  function applyAll() { [].forEach.call(document.querySelectorAll('#tourneyDrawView .ptb-scroll'), apply); }
+
+  function shareUrl() {
+    if (typeof IS_VIEWER !== 'undefined' && IS_VIEWER) return location.origin + location.pathname + location.search + '#bagan';
+    var room = '';
+    try { room = getRoomId(); } catch (e) {}
+    return location.origin + location.pathname + (room ? '?room=' + room : '') + '#bagan';
+  }
+  function currentKey() {
+    var a = document.querySelector('#tourneyDrawView .sb-tab.active');
+    if (!a) return '';
+    return a.getAttribute('data-ptk') || a.getAttribute('data-ptvw') || '';
+  }
+  function copy(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (res, rej) {
+      try {
+        var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0;top:0;left:0;';
+        document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); t.remove(); ok ? res() : rej();
+      } catch (e) { rej(e); }
+    });
+  }
+  function toast(m) { try { showToast(m); } catch (e) {} }
+  function share() {
+    var url = shareUrl();
+    var title = ((state && state.tournamentName) || 'Tournament') + ' · Bagan';
+    if (navigator.share) {
+      navigator.share({ title: title, url: url }).catch(function (e) { if (e && e.name === 'AbortError') return; copy(url).then(function () { toast('Link bagan disalin'); }); });
+    } else {
+      copy(url).then(function () { toast('Link bagan disalin'); }, function () { toast(url); });
+    }
+  }
+
+  function ensureBar(sc) {
+    sc.classList.add('ptz-on');
+    var bar = sc.previousElementSibling;
+    if (!bar || !bar.classList.contains('ptz-bar')) {
+      bar = document.createElement('div'); bar.className = 'ptz-bar';
+      bar.innerHTML = '<button type="button" class="ptsig-btn" data-ptz="fit">Pas Layar</button>'
+        + '<button type="button" class="ptsig-btn" data-ptz="one">100%</button>'
+        + '<button type="button" class="ptsig-btn" data-ptz="share">Bagikan</button>'
+        + '<span class="ptz-pct"></span>';
+      sc.parentNode.insertBefore(bar, sc);
+    }
+    if (!sc._ptzPinch) {
+      sc._ptzPinch = 1;
+      var d0 = 0, z0 = 1, cx = 0;
+      function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+      sc.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 2) return;
+        var wrap = wrapOf(sc); if (!wrap) return;
+        d0 = dist(e.touches); z0 = zFor(sc, wrap) || 1;
+        cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - sc.getBoundingClientRect().left;
+      }, { passive: true });
+      sc.addEventListener('touchmove', function (e) {
+        if (e.touches.length !== 2 || !d0) return;
+        e.preventDefault();
+        var wrap = wrapOf(sc); if (!wrap) return;
+        var zOld = zFor(sc, wrap) || 1;
+        var z = Math.max(MIN, Math.min(MAX, z0 * dist(e.touches) / d0));
+        var content = (sc.scrollLeft + cx) / zOld;
+        mode = Math.abs(z - 1) < 0.03 ? 'one' : z;
+        applyAll();
+        sc.scrollLeft = content * z - cx;
+      }, { passive: false });
+      sc.addEventListener('touchend', function (e) { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+    }
+    apply(sc);
+  }
+
+  /* ---------- deep link ---------- */
+  function tryHash() {
+    var h = (location.hash || '').replace('#', '').toLowerCase();
+    if (!h || consumed === h || !MAP[h]) return;
+    var el = document.querySelector('#tourneyDrawView ' + MAP[h]);
+    if (!el || !el.offsetParent) return;
+    consumed = h;
+    el.click();
+    try { el.scrollIntoView({ block: 'start', behavior: 'auto' }); window.scrollBy(0, -70); } catch (e) {}
+    setTimeout(applyAll, 60);
+  }
+  window.addEventListener('hashchange', function () { consumed = null; tryHash(); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var z = t.closest('[data-ptz]');
+    if (z) {
+      var k = z.getAttribute('data-ptz');
+      if (k === 'share') { share(); return; }
+      mode = k === 'fit' ? 'fit' : 'one';
+      applyAll();
+      if (mode === 'fit') { var sc = z.parentNode.nextElementSibling; if (sc) sc.scrollLeft = 0; }
+      return;
+    }
+    var tab = t.closest('#tourneyDrawView [data-ptk], #tourneyDrawView [data-ptvw]');
+    if (tab) {
+      var key = tab.getAttribute('data-ptk') || tab.getAttribute('data-ptvw');
+      if (NAME[key]) {
+        consumed = NAME[key];
+        try { history.replaceState(null, '', location.pathname + location.search + '#' + NAME[key]); } catch (err) {}
+      }
+      setTimeout(applyAll, 60);
+    }
+  }, true);
+
+  /* ---------- pasang ke DOM tourney ---------- */
+  var queued = false;
+  function run() {
+    queued = false;
+    var h = host(); if (!h) return;
+    [].forEach.call(h.querySelectorAll('.ptb-scroll'), ensureBar);
+    tryHash();
+  }
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(run); }
+  function start() {
+    var h = host();
+    if (!h) { setTimeout(start, 400); return; }
+    new MutationObserver(queue).observe(h, { childList: true, subtree: true });
+    queue();
+  }
+  window.addEventListener('resize', function () { if (mode === 'fit') applyAll(); });
+  window.addEventListener('orientationchange', function () { setTimeout(applyAll, 250); });
+  ['renderTourneyGroupPhase', 'renderKnockout'].forEach(function (n) {
+    var o = window[n]; if (typeof o !== 'function') return;
+    window[n] = function () { var r = o.apply(this, arguments); try { start(); queue(); } catch (e) { console.warn('[v245]', e); } return r; };
+  });
+  start();
+})();
+
+</script>
+<style id="codex-revision-v073246-css">
+/* v0.73.246: tourney multi kategori. Semua pakai token app (--cream, --surface, --primary), font >= 12px. */
+.tnc-setup { margin: 16px 0 18px; }
+.tnc-lbl { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #4a5c20; margin-bottom: 8px; }
+.tnc-lbl span { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: color-mix(in srgb, var(--cream) 14%, transparent); text-align: center; letter-spacing: 0; }
+.tnc-hint { font-size: 12px; line-height: 1.4; color: #4a5c20; margin-top: 6px; }
+.tnc-top-bar { margin: 2px 0 6px; }
+.tnc-bar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tnc-bar::-webkit-scrollbar { display: none; }
+.tnc-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border-radius: 999px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent); background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--cream);
+  font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+.tnc-chip small { font-size: 12px; font-weight: 700; }
+.tnc-chip.sm { min-height: 34px; padding: 0 14px; font-size: 13px; }
+.tnc-chip.on { background: #526627; border-color: #526627; color: #fff; }
+.tnc-chip.add { border-style: dashed; }
+.tnc-chip.ghost { background: transparent; }
+.tnc-dot { width: 8px; height: 8px; border-radius: 50%; background: #c0392b; display: inline-block; }
+html.dark .tnc-chip.on { background: #94b946; border-color: #94b946; color: #121609; }
+html.dark .tnc-dot { background: #ff8a78; }
+
+.tnc-all > .tnc-home ~ * { display: none !important; }
+.tnc-home { margin-top: 4px; }
+.tnc-seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--cream) 10%, transparent); margin: 0 0 14px; }
+.tnc-seg > div { flex: 1; text-align: center; padding: 9px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--cream); cursor: pointer; user-select: none; }
+.tnc-seg > div.on { background: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.tnc-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 2px 10px; font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--cream); }
+.tnc-sec em { font-style: normal; font-weight: 700; letter-spacing: 0; text-transform: none; color: #4a5c20; }
+.tnc-empty { padding: 22px 12px; text-align: center; font-size: 14px; color: var(--cream); opacity: .7; }
+.tnc-card { background: rgba(252, 249, 242, .74); border-radius: 22px; padding: 14px 16px; margin-bottom: 12px; color: var(--cream);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 24px rgba(0,0,0,.09); }
+html.dark .tnc-card { background: rgba(18, 22, 9, .62); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 24px rgba(0,0,0,.35); }
+.tnc-ch { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tnc-ch .tnc-st { margin-left: auto; }
+.tnc-cn { font-size: 14px; font-weight: 800; }
+.tnc-tag { display: inline-block; padding: 3px 9px; border-radius: 8px; background: color-mix(in srgb, var(--cream) 14%, transparent); font-size: 12px; font-weight: 800; letter-spacing: .4px; }
+.tnc-st { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .5px; }
+.tnc-st.live { background: #f8dad5; color: #9c2a1d; }
+.tnc-st.next { background: #efe4bd; color: #6a540e; }
+.tnc-st.done { background: #dfe9c9; color: #3c5d00; }
+html.dark .tnc-st.live { background: rgba(255,138,120,.18); color: #ffa99b; }
+html.dark .tnc-st.next { background: rgba(212,178,106,.18); color: #e9cd85; }
+html.dark .tnc-st.done { background: rgba(148,185,70,.2); color: #bfdc7e; }
+.tnc-mb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.tnc-nl, .tnc-nr { font-size: 15px; font-weight: 800; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.tnc-nr { text-align: right; }
+.tnc-sr { display: flex; align-items: center; gap: 6px; }
+.tnc-sr i { font-style: normal; font-weight: 800; font-size: 16px; opacity: .6; }
+.tnc-sc { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 50px; border-radius: 14px; box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--cream) 28%, transparent); font-size: 22px; font-weight: 800; background: color-mix(in srgb, var(--primary) 70%, transparent); }
+.tnc-sc.lead { background: #526627; border-color: #526627; color: #fff; }
+html.dark .tnc-sc.lead { background: #94b946; border-color: #94b946; color: #121609; }
+.tnc-cat { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; }
+.tnc-code { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; background: color-mix(in srgb, var(--cream) 14%, transparent); }
+.tnc-cb2 { flex: 1; min-width: 0; }
+.tnc-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.tnc-top b { font-size: 17px; font-weight: 800; }
+.tnc-top span { font-size: 12px; font-weight: 700; color: #4a5c20; white-space: nowrap; }
+.tnc-sub { font-size: 13px; color: #4a5c20; margin-top: 3px; }
+.tnc-pg { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--cream) 14%, transparent); margin-top: 10px; overflow: hidden; }
+.tnc-pg i { display: block; height: 100%; border-radius: 999px; background: #526627; }
+html.dark .tnc-pg i { background: #94b946; }
+.tnc-win { margin-top: 10px; font-size: 14px; font-weight: 800; color: #8a6a14; }
+html.dark .tnc-win { color: #e6c97f; }
+.tnc-vs { font-size: 15px; font-weight: 800; line-height: 1.35; }
+.tnc-vs small { display: block; margin: 3px 0; font-size: 12px; font-weight: 800; letter-spacing: .5px; opacity: .6; }
+.tnc-res { margin-top: 8px; font-size: 14px; font-weight: 800; opacity: .85; font-variant-numeric: tabular-nums; }
+.tnc-card.sch .tnc-ch { margin-bottom: 8px; }
+
+/* sheet atur kategori (admin) */
+.tnc-ov { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.42); display: flex; align-items: flex-end; justify-content: center; }
+.tnc-sh { width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-sizing: border-box; background: var(--primary); color: var(--cream); border-radius: 26px 26px 0 0; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); }
+.tnc-sht { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
+.tnc-fl { font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin: 14px 0 6px; opacity: .85; }
+.tnc-fh { font-size: 12px; opacity: .7; margin-top: 6px; }
+.tnc-in { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent); background: var(--surface); color: var(--cream); font-family: inherit; font-size: 16px; font-weight: 700; }
+.tnc-ck { display: flex; flex-wrap: wrap; gap: 8px; }
+.tnc-cb { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cream) 30%, transparent); font-size: 14px; font-weight: 700; cursor: pointer; }
+.tnc-cb input { width: 18px; height: 18px; accent-color: #526627; }
+.tnc-act { display: flex; gap: 10px; margin-top: 20px; }
+.tnc-btn { flex: 1; min-height: 46px; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; border: 1px solid color-mix(in srgb, var(--cream) 35%, transparent); background: transparent; color: var(--cream); }
+.tnc-btn.solid { background: #526627; border-color: #526627; color: #fff; }
+html.dark .tnc-btn.solid { background: #94b946; border-color: #94b946; color: #121609; }
+.tnc-btn.danger { flex: 0 0 auto; padding: 0 18px; border-color: #a03838; color: #a03838; }
+html.dark .tnc-btn.danger { border-color: #e08a8a; color: #e08a8a; }
+
+html.tnc-allmode .ptnav-top, html.tnc-allmode #roundPillNav, html.tnc-allmode .sb-topbar { display: none !important; }
+
+
+/* ===== v0.73.246: QA polish lintas mode (font >= 12px, teks sekunder >= 4.5:1). Specificity dinaikkan lewat :not(.qaN) karena rule lama pakai !important. ===== */
+html:not(.qa1):not(.qa2):not(.qa3) body .card-title,
+html:not(.qa1):not(.qa2):not(.qa3) body .pp-history-label,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-court-name,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-vs-label,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-edit-icon,
+html:not(.qa1):not(.qa2):not(.qa3) body #fbPushStatus,
+html:not(.qa1):not(.qa2):not(.qa3) body .bottom-tab-label,
+html:not(.qa1):not(.qa2):not(.qa3) body .ko-stage-sub,
+html:not(.qa1):not(.qa2):not(.qa3) body .ptb-h,
+html:not(.qa1):not(.qa2):not(.qa3) body #formatBadge,
+html:not(.qa1):not(.qa2):not(.qa3) body #tournamentNameDisplay,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-round-label,
+html:not(.qa1):not(.qa2):not(.qa3) body #liveRoundMeta,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-court-status,
+html:not(.qa1):not(.qa2):not(.qa3) body .pt8-live,
+html:not(.qa1):not(.qa2):not(.qa3) body .ptz-pct,
+html:not(.qa1):not(.qa2):not(.qa3) body .ktk-seg span,
+html:not(.qa1):not(.qa2):not(.qa3) body .sb-rest-row > strong,
+html:not(.qa1):not(.qa2):not(.qa3) body #betaBanner > div,
+html:not(.qa1):not(.qa2):not(.qa3) body .ptb-champ > small,
+html:not(.qa1):not(.qa2):not(.qa3) body .pt8-pod small,
+html:not(.qa1):not(.qa2):not(.qa3) body .tg-group-label > span { font-size: 12px !important; }
+html:not(.qa1):not(.qa2):not(.qa3) body div[style*="font-size:10px;font-weight:700;letter-spacing:1.5px"] { font-size: 12px !important; opacity: .8 !important; }
+html:not(.dark):not(.qa1):not(.qa2) body .card-title,
+html:not(.dark):not(.qa1):not(.qa2) body .card-title > span:not([style*="border-radius:50%"]),
+html:not(.dark):not(.qa1):not(.qa2) body .format-card > p,
+html:not(.dark):not(.qa1):not(.qa2) body .mode-desc,
+html:not(.dark):not(.qa1):not(.qa2) body .control-hint,
+html:not(.dark):not(.qa1):not(.qa2) body .ko-stage-sub,
+html:not(.dark):not(.qa1):not(.qa2) body span.amp,
+html:not(.dark):not(.qa1):not(.qa2) body .pt16-sub,
+html:not(.dark):not(.qa1):not(.qa2) body .pt16-ctx > span,
+html:not(.dark):not(.qa1):not(.qa2) body .control > label,
+html:not(.dark):not(.qa1):not(.qa2) body .pt8-live,
+html:not(.dark):not(.qa1):not(.qa2) body .ktk-seg span,
+html:not(.dark):not(.qa1):not(.qa2) body .player-num,
+html:not(.dark):not(.qa1):not(.qa2) body .card > label,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-lbl,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-hint,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-sec em,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-top > span,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-sub,
+html:not(.dark):not(.qa1):not(.qa2) body .tnc-chip small { color: #4a5c20 !important; opacity: 1 !important; }
+html.dark:not(.qa1):not(.qa2) body .control > label,
+html.dark:not(.qa1):not(.qa2) body .card-title > span:not([style*="border-radius:50%"]),
+html.dark:not(.qa1):not(.qa2) body .bottom-tab-label,
+html.dark:not(.qa1):not(.qa2) body .mode-desc,
+html.dark:not(.qa1):not(.qa2) body .control-hint,
+html.dark:not(.qa1):not(.qa2) body .format-card > p,
+html.dark:not(.qa1):not(.qa2) body .pt16-sub,
+html.dark:not(.qa1):not(.qa2) body .pt16-ctx > span,
+html.dark:not(.qa1):not(.qa2) body .tnc-lbl,
+html.dark:not(.qa1):not(.qa2) body .tnc-hint,
+html.dark:not(.qa1):not(.qa2) body .tnc-sec em,
+html.dark:not(.qa1):not(.qa2) body .tnc-top > span,
+html.dark:not(.qa1):not(.qa2) body .tnc-sub,
+html.dark:not(.qa1):not(.qa2) body .tnc-chip small { color: #b7cc86 !important; opacity: 1 !important; }
+html:not(.dark):not(.qa1):not(.qa2) body .tg-group-label > span, html:not(.dark):not(.qa1):not(.qa2) body .tg-group-label { color: #7a5c10 !important; }
+html:not(.dark):not(.qa1):not(.qa2) body button.ghost-btn.sb-action-sm { color: #8a2c24 !important; }
+html.dark:not(.qa1):not(.qa2) body .bottom-tab.active .bottom-tab-label { color: #d9e8b4 !important; }
+html:not(.qa1):not(.qa2):not(.qa3) body .tnc-sr i { opacity: .85; }
+
+html:not(.qa1):not(.qa2):not(.qa3) body .card-title > span[style*="border-radius:50%"] { color: #fff !important; }
+html:not(.dark):not(.qa1):not(.qa2) body #tourneyDrawView [style*="color:var(--gold)"], html:not(.dark):not(.qa1):not(.qa2) body #qualTotalDisplay, html:not(.dark):not(.qa1):not(.qa2) body .tg-group-label, html:not(.dark):not(.qa1):not(.qa2) body .tg-group-label > span { color: #7a5c10 !important; }
+
+</style>
+<script id="codex-revision-v073246-js">
+/* v0.73.246: Tourney multi kategori. Tiap kategori = satu "slot" state tourney sendiri (pair, grup, bagan).
+   Field tourney* / ko* di state SELALU milik kategori aktif; kategori lain disimpan di state.tnCats[i].data.
+   Gak ada kategori (tnCats kosong) = perilaku identik v245. */
+(function () {
+  'use strict';
+  if (window.__tnc246) return; window.__tnc246 = 1;
+
+  try { document.documentElement.lang = 'id'; } catch (e) {}
+  var FIELDS = ['tourneyPairs', 'tourneyPairNames', 'tourneyTeamNames', 'tourneyGroups', 'qualTop', 'qualBest3rd',
+    'koTargets', 'koTb', 'tbGroup', 'ko3rdPlace', 'tourneyDraw', 'tourneyPhase', 'tourneyGroupMatches',
+    'tourneyGroupRound', 'tourneyQualified', 'tourneyQualInfo', 'koBracket', 'koStageView', 'koChampion', 'ko3rdWinner'];
+  function defaults() {
+    return { tourneyPairs: 8, tourneyPairNames: [], tourneyTeamNames: undefined, tourneyGroups: 2, qualTop: 2, qualBest3rd: 0,
+      koTargets: {}, koTb: {}, tbGroup: 0, ko3rdPlace: false, tourneyDraw: [], tourneyPhase: 'setup', tourneyGroupMatches: [],
+      tourneyGroupRound: 0, tourneyQualified: [], tourneyQualInfo: [], koBracket: [], koStageView: null, koChampion: null, ko3rdWinner: null };
+  }
+  function clone(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function isTn() { try { return isTourney(); } catch (e) { return false; } }
+  function viewer() { try { return !!IS_VIEWER; } catch (e) { return false; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function arr(x) { if (Array.isArray(x)) return x; if (x && typeof x === 'object') return Object.keys(x).sort(function (a, b) { return a - b; }).map(function (k) { return x[k]; }); return []; }
+
+  function cats() { return arr(state.tnCats); }
+  function multi() { return isTn() && cats().length >= 2; }
+  function idx() { var n = cats().length; return n ? Math.min(Math.max(parseInt(state.tnCatIdx, 10) || 0, 0), n - 1) : 0; }
+  function curCat() { return cats()[idx()] || null; }
+
+  /* ---------- slot: stash / apply ---------- */
+  function stash() {
+    if (viewer()) return;
+    var c = cats(); if (!c.length || !c[idx()]) return;
+    var d = {}; FIELDS.forEach(function (k) { if (state[k] !== undefined) d[k] = clone(state[k]); });
+    c[idx()].data = d;
+  }
+  function applySlot(i) {
+    var c = cats(); if (!c[i]) return;
+    var d = c[i].data || {}, D = defaults();
+    FIELDS.forEach(function (k) { state[k] = d[k] !== undefined ? clone(d[k]) : D[k]; });
+  }
+  window.tnStash = stash;
+
+  /* ---------- kode & court ---------- */
+  function codeFor(name) {
+    var w = String(name || '').replace(/['\u2019]/g, '').replace(/[^A-Za-z0-9\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return 'K';
+    if (w.length === 1) return w[0].slice(0, 2).toUpperCase();
+    return (w[0][0] + w[1][0]).toUpperCase();
+  }
+  function courtLabel(ci) { return (state.courtNames && state.courtNames[ci]) || ('Court ' + (ci + 1)); }
+  function catCourts(c) { var a = c && arr(c.courts).map(Number).filter(function (n) { return n >= 0 && n < (state.courts || 1); }); return a && a.length ? a : null; }
+  function assignCourts() {
+    var c = cats(), n = Math.max(1, parseInt(state.courts, 10) || 1);
+    var free = c.filter(function (x) { return !catCourts(x); });
+    if (!free.length) return;
+    if (n < c.length) { free.forEach(function (x) { x.courts = null; }); return; }
+    var taken = {}; c.forEach(function (x) { var a = catCourts(x); if (a) a.forEach(function (k) { taken[k] = 1; }); });
+    var pool = []; for (var i = 0; i < n; i++) if (!taken[i]) pool.push(i);
+    if (!pool.length) return;
+    free.forEach(function (x) { x.courts = []; });
+    pool.forEach(function (ci, k) { free[k % free.length].courts.push(ci); });
+    free.forEach(function (x) { if (!x.courts.length) x.courts = null; });
+  }
+
+  /* ---------- render ulang sesuai fase ---------- */
+  function renderPhase() {
+    var p = state.tourneyPhase;
+    if (p === 'knockout' || p === 'done') renderKnockout();
+    else if (p === 'groups' && (state.tourneyGroupMatches || []).length) renderTourneyGroupPhase();
+    else showTourneyDrawResult();
+  }
+  function setupActive() { var v = document.getElementById('view-setup'); return !!(v && v.classList.contains('active')); }
+  function refreshSetup() {
+    try { ensureTourneyPairNames(); renderTourneyConfig(); renderTourneyPairsList(); } catch (e) { console.warn('[v246] setup', e); }
+    renderSetupBar();
+  }
+  function afterChange() {
+    try { saveState(); } catch (e) {}
+    if (state.started && !setupActive()) renderPhase(); else refreshSetup();
+    decorate();
+  }
+
+  /* ---------- operasi kategori (admin) ---------- */
+  function switchTo(i) {
+    var c = cats(); if (!c[i] || i === idx()) return;
+    stash(); state.tnCatIdx = i; applySlot(i); afterChange();
+  }
+  function addCat(name, courts) {
+    if (!cats().length) { state.tnCats = [{ id: 'c1', name: 'Kategori 1', code: 'K1', courts: null, data: null }]; state.tnCatIdx = 0; stash(); }
+    stash();
+    var c = cats(), n = c.length + 1, id = 'c' + Date.now().toString(36);
+    name = (name || '').trim() || ('Kategori ' + n);
+    c.push({ id: id, name: name, code: codeFor(name), courts: courts || null, data: defaults() });
+    state.tnCats = c; state.tnCatIdx = c.length - 1; applySlot(state.tnCatIdx);
+    afterChange();
+  }
+  function delCat(i) {
+    var c = cats(); if (c.length < 2 || !c[i]) return;
+    c.splice(i, 1); state.tnCats = c;
+    state.tnCatIdx = Math.min(idx(), c.length - 1); if (i < state.tnCatIdx) state.tnCatIdx--;
+    applySlot(state.tnCatIdx);
+    if (c.length === 1) { state.tnCats = []; state.tnCatIdx = 0; }
+    afterChange();
+  }
+
+  /* ---------- sheet atur kategori ---------- */
+  function openSheet(mode) {
+    var old = document.getElementById('tncSheet'); if (old) old.remove();
+    var c = cats(), i = idx(), cur = mode === 'edit' ? c[i] : null;
+    var nCourts = Math.max(1, parseInt(state.courts, 10) || 1);
+    var sel = cur && catCourts(cur) || [];
+    var chk = '';
+    if (nCourts > 1) {
+      chk = '<div class="tnc-fl">Court yang dipakai</div><div class="tnc-ck">';
+      for (var k = 0; k < nCourts; k++) chk += '<label class="tnc-cb"><input type="checkbox" value="' + k + '"' + (sel.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(courtLabel(k)) + '</span></label>';
+      chk += '</div><div class="tnc-fh">Kosong = otomatis dibagi rata antar kategori saat Start.</div>';
+    }
+    var canDel = mode === 'edit' && c.length >= 2 && !state.started;
+    var ov = document.createElement('div'); ov.id = 'tncSheet'; ov.className = 'tnc-ov';
+    ov.innerHTML = '<div class="tnc-sh" role="dialog" aria-modal="true"><div class="tnc-sht">' + (mode === 'edit' ? 'Atur kategori' : 'Kategori baru') + '</div>' +
+      '<div class="tnc-fl">Nama</div><input class="tnc-in" id="tncName" maxlength="28" placeholder="mis. Men\'s Open" value="' + esc(cur ? cur.name : '') + '">' +
+      (mode === 'edit' ? '<div class="tnc-fl">Kode (maks 3 huruf)</div><input class="tnc-in" id="tncCode" maxlength="3" value="' + esc(cur ? cur.code : '') + '">' : '') +
+      chk +
+      '<div class="tnc-act">' + (canDel ? '<button type="button" class="tnc-btn danger" id="tncDel">Hapus</button>' : '') +
+      '<button type="button" class="tnc-btn ghost" id="tncCancel">Batal</button><button type="button" class="tnc-btn solid" id="tncSave">Simpan</button></div></div>';
+    document.body.appendChild(ov);
+    function close() { ov.remove(); }
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    ov.querySelector('#tncCancel').onclick = close;
+    function pickedCourts() { var a = []; ov.querySelectorAll('.tnc-cb input:checked').forEach(function (x) { a.push(parseInt(x.value, 10)); }); return a.length ? a : null; }
+    ov.querySelector('#tncSave').onclick = function () {
+      var name = ov.querySelector('#tncName').value.trim();
+      if (mode === 'edit') {
+        var cc = cats()[idx()];
+        cc.name = name || cc.name;
+        var code = (ov.querySelector('#tncCode').value || '').trim().toUpperCase();
+        cc.code = code || codeFor(cc.name);
+        cc.courts = pickedCourts();
+        close(); afterChange();
+      } else { var cs = pickedCourts(); close(); addCat(name, cs); }
+    };
+    var del = ov.querySelector('#tncDel');
+    if (del) del.onclick = function () { if (confirm('Hapus kategori "' + c[i].name + '" beserta pair-nya?')) { close(); delCat(i); } };
+    setTimeout(function () { var f = ov.querySelector('#tncName'); if (f) f.focus(); }, 50);
+  }
+
+  /* ---------- bar admin ---------- */
+  function liveCount(c) { var d = c.data || {}; return arr(d.tourneyGroupMatches).concat(arr(d.koBracket)).some(function (m) { return m && !m.done && !m.bye && ((+m.scoreA || 0) + (+m.scoreB || 0)) > 0; }); }
+  function phaseTag(c) { var p = (c.data || {}).tourneyPhase || 'setup'; return p === 'groups' ? 'Grup' : p === 'knockout' ? 'KO' : p === 'done' ? 'Selesai' : ''; }
+  function adminBar(setup) {
+    var c = cats(), i = idx(), h = '';
+    c.forEach(function (x, k) {
+      h += '<div class="tnc-chip' + (k === i ? ' on' : '') + '" role="button" tabindex="0" data-tnc="' + k + '">' + esc(x.name) + (setup ? '' : (phaseTag(x) ? '<small>' + phaseTag(x) + '</small>' : '')) + '</div>';
+    });
+    if (!state.started || setup) h += '<div class="tnc-chip add" role="button" tabindex="0" data-tnc-add="1">+ Kategori</div>';
+    if (c.length) h += '<div class="tnc-chip ghost" role="button" tabindex="0" data-tnc-edit="1">Atur</div>';
+    return h;
+  }
+  function renderSetupBar() {
+    var host = document.getElementById('tncSetup');
+    var sw = document.getElementById('ktkSwitch');
+    var pairType = !sw || !!sw.querySelector('.ktk-seg.on[data-ktk="pair"]');
+    if (!isTn() || !pairType || viewer()) { if (host) host.remove(); return; }
+    if (!host) {
+      if (!sw) return;
+      host = document.createElement('div'); host.id = 'tncSetup'; host.className = 'tnc-setup';
+      sw.parentNode.insertBefore(host, sw.nextSibling);
+    }
+    var n = cats().length;
+    var hh = '<div class="tnc-lbl">Kategori' + (n ? ' <span>' + n + '</span>' : '') + '</div>' +
+      '<div class="tnc-bar">' + adminBar(true) + '</div>' +
+      '<div class="tnc-hint">' + (n ? 'Pair, grup, dan bagan diatur per kategori. Court dibagi otomatis saat Start.' : 'Satu kategori. Tambah kategori kalau ada beberapa (Men\'s, Women\'s, Mixed, dst) dalam satu tournament.') + '</div>';
+    if (host.getAttribute('data-h') !== hh) { host.innerHTML = hh; host.setAttribute('data-h', hh); }
+  }
+
+  /* ---------- data tampilan (viewer / semua kategori) ---------- */
+  function nm(d, pi) {
+    var n = arr(d.tourneyPairNames)[pi]; if (!n) return ['Pair ' + ((+pi || 0) + 1)];
+    n = arr(n); var a = [(n[0] || '').trim() || 'Player ' + (pi * 2 + 1), (n[1] || '').trim() || 'Player ' + (pi * 2 + 2)]; return a;
+  }
+  function pid(t) { return Array.isArray(t) ? t[0] : t; }
+  function stageLabel(k) { try { return koStageLabel(k); } catch (e) { return k; } }
+  function courtOf(c, m, isKo) {
+    var cc = catCourts(c);
+    if (!isKo) return m.court || 0;
+    var mi = m.mi || 0; if (cc) return cc[mi % cc.length];
+    return mi % Math.max(1, parseInt(state.courts, 10) || 1);
+  }
+  function gather(c) {
+    var d = c.data || {}, out = [];
+    arr(d.tourneyGroupMatches).forEach(function (m) {
+      if (!m) return;
+      out.push({ c: c, kind: 'g', m: m, d: d, ord: (m.round || 0) * 1000, sec: 'Ronde ' + ((m.round || 0) + 1), ctx: 'Grup ' + String.fromCharCode(65 + (m.group || 0)), court: courtOf(c, m, false), a: nm(d, pid(m.teamA)), b: nm(d, pid(m.teamB)) });
+    });
+    var stages = []; arr(d.koBracket).forEach(function (m) { if (m && stages.indexOf(m.stage) < 0) stages.push(m.stage); });
+    arr(d.koBracket).forEach(function (m) {
+      if (!m || m.bye) return;
+      var si = stages.indexOf(m.stage);
+      out.push({ c: c, kind: 'k', m: m, d: d, ord: 100000 + si * 1000 + (m.mi || 0), sec: stageLabel(m.stage), ctx: stageLabel(m.stage), court: courtOf(c, m, true),
+        a: m.teamA == null ? ['Pemenang?'] : nm(d, m.teamA), b: m.teamB == null ? ['Pemenang?'] : nm(d, m.teamB), tbd: m.teamA == null || m.teamB == null });
+    });
+    return out;
+  }
+  function status(e) { var m = e.m; if (m.done) return 'done'; if ((+m.scoreA || 0) + (+m.scoreB || 0) > 0) return 'live'; return 'next'; }
+  function currentOf(c) {
+    var all = gather(c).filter(function (e) { return !e.m.done && !e.tbd; });
+    var d = c.data || {}, ph = d.tourneyPhase;
+    if (ph === 'groups') {
+      var g = all.filter(function (e) { return e.kind === 'g'; }); if (!g.length) return [];
+      var r = Math.min.apply(null, g.map(function (e) { return e.m.round || 0; }));
+      return g.filter(function (e) { return (e.m.round || 0) === r; });
+    }
+    if (ph === 'knockout') {
+      var k = all.filter(function (e) { return e.kind === 'k'; }); if (!k.length) return [];
+      var s = Math.min.apply(null, k.map(function (e) { return e.ord; })); var st = Math.floor((s - 100000) / 1000);
+      return k.filter(function (e) { return Math.floor((e.ord - 100000) / 1000) === st; });
+    }
+    return [];
+  }
+  function catInfo(c) {
+    var d = c.data || {}, ph = d.tourneyPhase || 'setup', gm = arr(d.tourneyGroupMatches), ko = arr(d.koBracket).filter(function (m) { return m && !m.bye; });
+    var pairs = d.tourneyPairs || arr(d.tourneyPairNames).length || 0, groups = d.tourneyGroups || 0;
+    var sub = 'Belum mulai', pct = 0, win = '';
+    if (ph === 'groups' && gm.length) {
+      var done = gm.filter(function (m) { return m && m.done; }).length;
+      var rounds = Math.max.apply(null, gm.map(function (m) { return (m.round || 0) + 1; }));
+      var left = gm.filter(function (m) { return m && !m.done; });
+      var cur = left.length ? Math.min.apply(null, left.map(function (m) { return (m.round || 0) + 1; })) : rounds;
+      sub = 'Fase grup · Ronde ' + cur + ' dari ' + rounds; pct = Math.round(done / gm.length * 60);
+    } else if (ph === 'groups') { sub = 'Hasil undian'; pct = 3; }
+    else if (ph === 'knockout') {
+      var cu = currentOf(c), nl = ko.filter(function (m) { return !m.done; }).length;
+      sub = (cu.length ? cu[0].ctx : 'Knockout') + ' · ' + nl + ' match tersisa';
+      pct = 60 + Math.round(40 * ko.filter(function (m) { return m.done; }).length / Math.max(1, ko.length));
+    } else if (ph === 'done') { sub = 'Selesai'; pct = 100; if (d.koChampion != null) win = nm(d, d.koChampion).join(' / '); }
+    return { pairs: pairs, groups: groups, sub: sub, pct: pct, win: win, phase: ph };
+  }
+
+  /* ---------- viewer: chip + layar Semua ---------- */
+  var viewSel = null, homeTab = 'live', courtFilter = 'all';
+  function viewerBar() {
+    var c = cats(), h = '<div class="tnc-chip' + (viewSel === 'all' ? ' on' : '') + '" role="button" tabindex="0" data-tnv="all">Semua</div>';
+    c.forEach(function (x, k) {
+      var live = liveCount(x), t = phaseTag(x);
+      h += '<div class="tnc-chip' + (viewSel === k ? ' on' : '') + '" role="button" tabindex="0" data-tnv="' + k + '">' + (live ? '<i class="tnc-dot"></i>' : '') + esc(x.name) + (t ? '<small>' + t + '</small>' : '') + '</div>';
+    });
+    return h;
+  }
+  function names(a) { return a.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join(''); }
+  function stPill(s) { return '<span class="tnc-st ' + s + '">' + (s === 'live' ? 'LIVE' : s === 'done' ? 'DONE' : 'NEXT') + '</span>'; }
+  function box(v, lead) { return '<span class="tnc-sc' + (lead ? ' lead' : '') + '">' + (v == null ? '–' : v) + '</span>'; }
+  function liveCard(e) {
+    var s = status(e), has = s !== 'next', A = +e.m.scoreA || 0, B = +e.m.scoreB || 0;
+    return '<div class="tnc-card"><div class="tnc-ch"><span class="tnc-cn">' + esc(courtLabel(e.court)) + '</span><span class="tnc-tag">' + esc(e.c.code || codeFor(e.c.name)) + '</span>' + stPill(s) + '</div>' +
+      '<div class="tnc-mb"><div class="tnc-nl">' + names(e.a) + '</div><div class="tnc-sr">' + box(has ? A : null, has && A > B) + '<i>:</i>' + box(has ? B : null, has && B > A) + '</div><div class="tnc-nr">' + names(e.b) + '</div></div></div>';
+  }
+  function homeHtml() {
+    var c = cats(), h = '<div class="tnc-seg"><div role="button" tabindex="0" class="' + (homeTab === 'live' ? 'on' : '') + '" data-tnh="live">Live</div><div role="button" tabindex="0" class="' + (homeTab === 'sched' ? 'on' : '') + '" data-tnh="sched">Jadwal</div></div>';
+    if (homeTab === 'live') {
+      var cur = []; c.forEach(function (x) { cur = cur.concat(currentOf(x)); });
+      cur.sort(function (a, b) { return a.court - b.court || (a.c.name < b.c.name ? -1 : 1); });
+      var cs = {}; cur.forEach(function (e) { cs[e.court] = 1; });
+      h += '<div class="tnc-sec"><span>Sedang main · ' + Object.keys(cs).length + ' court</span><em>Semua kategori</em></div>';
+      h += cur.length ? cur.map(liveCard).join('') : '<div class="tnc-empty">Belum ada match yang jalan.</div>';
+      h += '<div class="tnc-sec"><span>Kategori</span><em>' + c.length + ' kategori</em></div>';
+      c.forEach(function (x, k) {
+        var f = catInfo(x);
+        h += '<div class="tnc-card tnc-cat" role="button" tabindex="0" data-tnv="' + k + '"><div class="tnc-code">' + esc(x.code || codeFor(x.name)) + '</div><div class="tnc-cb2"><div class="tnc-top"><b>' + esc(x.name) + '</b><span>' + f.pairs + ' pair · ' + f.groups + ' grup</span></div><div class="tnc-sub">' + esc(f.sub) + '</div>' +
+          (f.win ? '<div class="tnc-win">Juara · ' + esc(f.win) + '</div>' : '<div class="tnc-pg"><i style="width:' + f.pct + '%"></i></div>') + '</div></div>';
+      });
+    } else {
+      var all = []; c.forEach(function (x) { all = all.concat(gather(x).filter(function (e) { return !e.tbd || true; })); });
+      var used = {}; all.forEach(function (e) { used[e.court] = 1; });
+      var ck = Object.keys(used).map(Number).sort(function (a, b) { return a - b; });
+      h += '<div class="tnc-bar sm"><div class="tnc-chip sm' + (courtFilter === 'all' ? ' on' : '') + '" role="button" tabindex="0" data-tnf="all">Semua court</div>' + ck.map(function (k) { return '<div class="tnc-chip sm' + (courtFilter === k ? ' on' : '') + '" role="button" tabindex="0" data-tnf="' + k + '">' + esc(courtLabel(k)) + '</div>'; }).join('') + '</div>';
+      if (courtFilter !== 'all') all = all.filter(function (e) { return e.court === courtFilter; });
+      all.sort(function (a, b) { return a.ord - b.ord || a.court - b.court || (a.c.name < b.c.name ? -1 : 1); });
+      if (!all.length) h += '<div class="tnc-empty">Belum ada jadwal.</div>';
+      var last = null;
+      all.forEach(function (e) {
+        var key = e.kind + '|' + e.sec;
+        if (key !== last) { h += '<div class="tnc-sec"><span>' + esc(e.sec) + (e.kind === 'g' ? ' · Grup' : ' · Knockout') + '</span></div>'; last = key; }
+        var s = status(e);
+        h += '<div class="tnc-card sch"><div class="tnc-ch"><span class="tnc-tag">' + esc(e.c.code || codeFor(e.c.name)) + '</span><span class="tnc-cn">' + esc(courtLabel(e.court)) + '</span>' + stPill(s) + '</div>' +
+          '<div class="tnc-vs"><div>' + e.a.map(esc).join(' / ') + '</div><small>VS</small><div>' + e.b.map(esc).join(' / ') + '</div></div>' + (s !== 'next' ? '<div class="tnc-res">' + (+e.m.scoreA || 0) + ' : ' + (+e.m.scoreB || 0) + '</div>' : '') + '</div>';
+      });
+    }
+    return h;
+  }
+
+  /* ---------- pasang ke DOM ---------- */
+  function container() {
+    var sels = ['#tourneyDrawView > .sb-page', '#tourneyDrawView > .setup-wrap', '#overviewContent > .sb-page'];
+    for (var k = 0; k < sels.length; k++) {
+      var l = document.querySelectorAll(sels[k]);
+      for (var m = 0; m < l.length; m++) if (l[m].offsetParent !== null) return l[m];
+    }
+    return null;
+  }
+  var busy = false;
+  function decorate() {
+    if (busy) return; busy = true;
+    try {
+      var cont = container();
+      if (viewer() && viewSel === null) viewSel = 'all';
+      var allMode = !!(cont && multi() && viewer() && viewSel === 'all');
+      document.documentElement.classList.toggle('tnc-allmode', allMode);
+      if (!cont || !multi()) {
+        document.querySelectorAll('.tnc-top-bar,.tnc-home').forEach(function (x) { x.remove(); }); document.querySelectorAll('.tnc-all').forEach(function (x) { x.classList.remove('tnc-all'); });
+        return;
+      }
+      document.querySelectorAll('.tnc-top-bar,.tnc-home').forEach(function (x) { if (x.parentElement !== cont) x.remove(); });
+      document.querySelectorAll('.tnc-all').forEach(function (x) { if (x !== cont) x.classList.remove('tnc-all'); });
+      var V = viewer();
+      if (V) { var n = cats().length; if (viewSel === null) viewSel = 'all'; if (viewSel !== 'all' && viewSel >= n) viewSel = 'all'; }
+      var bar = cont.querySelector(':scope > .tnc-top-bar');
+      var html = V ? viewerBar() : adminBar(false);
+      if (!bar) {
+        bar = document.createElement('div'); bar.className = 'tnc-top-bar';
+        var anchor = cont.querySelector(':scope > .sb-topbar');
+        if (anchor) cont.insertBefore(bar, anchor);
+        else { var tt = cont.querySelector(':scope > .setup-title, :scope > .pt16-head'); if (tt) tt.after(bar); else cont.insertBefore(bar, cont.firstChild); }
+        var inner = document.createElement('div'); inner.className = 'tnc-bar'; bar.appendChild(inner);
+      }
+      if (bar.getAttribute('data-h') !== html) { var sc = bar.firstChild.scrollLeft; bar.firstChild.innerHTML = html; bar.firstChild.scrollLeft = sc; bar.setAttribute('data-h', html); }
+      var home = cont.querySelector(':scope > .tnc-home');
+      if (V && viewSel === 'all') {
+        if (!home) { home = document.createElement('div'); home.className = 'tnc-home'; bar.after(home); }
+        var hh = homeHtml(); if (home.getAttribute('data-h') !== hh) { home.innerHTML = hh; home.setAttribute('data-h', hh); } cont.classList.add('tnc-all');
+      } else { if (home) home.remove(); cont.classList.remove('tnc-all'); }
+    } catch (e) { console.warn('[v246] decorate', e); } finally { busy = false; }
+  }
+  window.tncDecorate = decorate;
+
+  /* viewer: dipanggil habis state dari Firebase masuk */
+  window.tnAfterRemote = function () {
+    if (!viewer() || !multi()) return;
+    var n = cats().length; if (viewSel === null) viewSel = 'all';
+    if (typeof viewSel === 'number') { if (viewSel >= n) viewSel = 'all'; else if (viewSel !== idx()) applySlot(viewSel); }
+  };
+  function viewerPick(v) {
+    viewSel = v === 'all' ? 'all' : parseInt(v, 10);
+    if (viewSel === 'all') { decorate(); return; }
+    applySlot(viewSel); renderPhase();
+    if (typeof window._applyTourneyViewerUI === 'function' && state.tourneyPhase !== 'knockout' && state.tourneyPhase !== 'done') { try { window._applyTourneyViewerUI(); } catch (e) {} }
+    try { applyViewerUI(); } catch (e) {}
+    decorate(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- klik ---------- */
+  function onAct(e) {
+    var t = e.target.closest && e.target.closest('[data-tnc],[data-tnc-add],[data-tnc-edit],[data-tnv],[data-tnh],[data-tnf]'); if (!t) return;
+    if (t.hasAttribute('data-tnv')) { if (viewer()) { e.preventDefault(); viewerPick(t.getAttribute('data-tnv')); } return; }
+    if (t.hasAttribute('data-tnh')) { homeTab = t.getAttribute('data-tnh'); decorate(); return; }
+    if (t.hasAttribute('data-tnf')) { var v = t.getAttribute('data-tnf'); courtFilter = v === 'all' ? 'all' : parseInt(v, 10); decorate(); return; }
+    if (viewer()) return;
+    if (t.hasAttribute('data-tnc')) switchTo(parseInt(t.getAttribute('data-tnc'), 10));
+    else if (t.hasAttribute('data-tnc-add')) openSheet('add');
+    else if (t.hasAttribute('data-tnc-edit')) openSheet('edit');
+  }
+  document.addEventListener('click', onAct);
+  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.closest('.tnc-bar,.tnc-seg,.tnc-cat')) { e.preventDefault(); onAct(e); } });
+
+  /* ---------- bungkus fungsi lama ---------- */
+  function wrap(name, fn) { try { var o = window[name]; if (typeof o !== 'function') return; var w = fn(o); window[name] = w; try { (0, eval)(name + ' = window.' + name); } catch (e) {} } catch (e) { console.warn('[v246] wrap', name, e); } }
+  wrap('saveState', function (o) { return function () { try { stash(); } catch (e) {} return o.apply(this, arguments); }; });
+  wrap('pushToFirebase', function (o) { return function () { try { stash(); } catch (e) {} return o.apply(this, arguments); }; });
+  wrap('generateTourneyGroupSchedule', function (o) {
+    return function () {
+      var c = curCat(), cc = multi() ? catCourts(c) : null; if (!cc) return o.apply(this, arguments);
+      var saved = state.courts, r; state.courts = cc.length;
+      try { r = o.apply(this, arguments); } finally { state.courts = saved; }
+      (state.tourneyGroupMatches || []).forEach(function (m) { m.court = cc[(m.court || 0) % cc.length]; });
+      if (!state.courtNames) state.courtNames = [];
+      for (var i = 0; i < saved; i++) if (!state.courtNames[i]) state.courtNames[i] = 'Court ' + (i + 1);
+      return r;
+    };
+  });
+  wrap('renderTourneyConfig', function (o) { return function () { var r = o.apply(this, arguments); try { renderSetupBar(); } catch (e) {} return r; }; });
+  /* viewer: render fase grup gak ngaktifin host-nya sendiri (cuma showTourneyDrawResult / renderKnockout yang ngaktifin). Pastiin host kelihatan. */
+  wrap('renderTourneyGroupPhase', function (o) {
+    return function () {
+      var r = o.apply(this, arguments);
+      if (viewer() && isTn()) { var h = document.getElementById('tourneyDrawView'); if (h && !h.classList.contains('active')) { document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); }); h.classList.add('active'); } }
+      return r;
+    };
+  });
+  wrap('koCourt', function (o) {
+    return function (m) { var cc = multi() ? catCourts(curCat()) : null; if (cc) return cc[((m && m.mi) || 0) % cc.length]; return o.apply(this, arguments); };
+  });
+  wrap('startTournament', function (o) {
+    return function () {
+      if (!multi() || state.started) return o.apply(this, arguments);
+      stash();
+      var c = cats(), bad = null;
+      c.forEach(function (x, i) { var d = x.data || {}; var p = d.tourneyPairs || 0, g = d.tourneyGroups || 0; if (!bad && p < g * 2) bad = x.name + ': ' + p + ' pair ÷ ' + g + ' grup (minimal 2 pair per grup)'; });
+      if (bad) { alert('Belum bisa mulai. ' + bad); return; }
+      assignCourts();
+      c.forEach(function (x, i) {
+        state.tnCatIdx = i; applySlot(i);
+        ensureTourneyPairNames();
+        state.tourneyPairNames = state.tourneyPairNames.slice(0, state.tourneyPairs).map(function (p, k) { return [(p[0] || '').trim() || 'Player ' + (k * 2 + 1), (p[1] || '').trim() || 'Player ' + (k * 2 + 2)]; });
+        drawTourneyGroups(); state.tourneyPhase = 'groups'; stash();
+      });
+      state.tnCatIdx = 0; applySlot(0);
+      state.tournamentName = (state.tournamentName || '').trim();
+      state.roomId = generateRoomId(); state.started = true;
+      showTourneyDrawResult(); saveState(); decorate();
+    };
+  });
+
+  /* Save file: pastiin slot kategori aktif ikut ke-export */
+  var sb = document.getElementById('saveBtn'); if (sb) sb.addEventListener('click', function () { stash(); }, true);
+
+  /* ---------- observer ---------- */
+  var obsHosts = [];
+  function attach() {
+    ['tourneyDrawView', 'overviewContent'].forEach(function (id) {
+      var host = document.getElementById(id);
+      if (!host || obsHosts.indexOf(host) >= 0) return; obsHosts.push(host);
+      var raf = 0;
+      new MutationObserver(function () { if (busy || raf) return; raf = requestAnimationFrame(function () { raf = 0; decorate(); }); }).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  function boot() {
+    attach();
+    var sv = document.getElementById('view-setup');
+    if (sv) sv.addEventListener('click', function () { setTimeout(renderSetupBar, 0); setTimeout(renderSetupBar, 250); });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.format-card')) setTimeout(renderSetupBar, 50); });
+    setInterval(function () { attach(); if (!busy) { decorate(); if (setupActive()) renderSetupBar(); } }, 500);
+    setTimeout(function () { renderSetupBar(); decorate(); }, 300);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>
