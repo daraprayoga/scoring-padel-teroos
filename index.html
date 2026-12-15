@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.246</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.247</div>
     </div>
   </div>
 
@@ -45025,6 +45025,119 @@ html:not(.dark):not(.qa1):not(.qa2) body #tourneyDrawView [style*="color:var(--g
     setTimeout(function () { renderSetupBar(); decorate(); }, 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+<style id="codex-revision-v073247-css">
+/* v0.73.247 motion */
+:root { --v247-spring: cubic-bezier(.34,1.4,.64,1); --v247-soft: cubic-bezier(.22,1,.36,1); }
+@supports (animation-timing-function: linear(0, 1)) {
+  :root { --v247-spring: linear(0,0.072,0.237,0.434,0.622,0.781,0.902,0.984,1.034,1.058,1.065,1.06,1.049,1.036,1.024,1.014,1.006,1.001,0.998,0.996,0.996,0.996,1); --v247-soft: linear(0,0.074,0.223,0.385,0.531,0.651,0.745,0.817,0.87,0.908,0.936,0.956,0.969,0.979,0.986,0.99,0.993,0.996,1); }
+}
+@keyframes v247ViewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes v247Swap { from { opacity: 0; transform: translateY(12px) scale(.992); } to { opacity: 1; transform: none; } }
+@keyframes v247BdOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes v247ModalOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.94) translateY(10px); } }
+.tnc-bar { position: relative; }
+.tnc-chip { position: relative; z-index: 1; transition: transform .5s var(--v247-spring), color .22s ease, background-color .22s ease, border-color .22s ease; }
+.tnc-chip:active { transform: scale(.94); transition-duration: .12s; }
+.tnc-glider { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 999px; background: #526627; pointer-events: none; will-change: transform, width; box-shadow: 0 4px 12px rgba(82,102,39,.28); }
+html.dark .tnc-glider { background: #94b946; box-shadow: 0 4px 14px rgba(148,185,70,.22); }
+.tnc-bar.has-g .tnc-chip.on { background: transparent !important; border-color: transparent !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .view.active { animation: v247ViewIn .34s var(--v247-soft) backwards; }
+  .v247-enter > *:not(.tnc-top-bar) { animation: v247Swap .34s var(--v247-soft) backwards; }
+  .modal-backdrop.v247-out, .podium-backdrop.v247-out { display: flex !important; pointer-events: none !important; animation: v247BdOut .22s ease both !important; }
+  .modal-backdrop.v247-out > *, .podium-backdrop.v247-out > * { animation: v247ModalOut .22s var(--v247-soft) both !important; }
+}
+@media (prefers-reduced-motion: reduce) { .tnc-chip { transition: none; } }
+
+</style>
+<script id="codex-revision-v073247-js">
+(function () {
+  'use strict';
+  if (window.__mot247) return; window.__mot247 = 1;
+  var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var LEAD = { k: 620, c: 36 }, TRAIL = { k: 190, c: 19 };
+
+  /* ---- 1. glider geser di chip bar (spring dua sisi: sisi depan lead, belakang trail) ---- */
+  var G = {}, raf = 0, last = 0;
+  function barKey(bar) {
+    var f = bar.querySelector('.tnc-chip[data-tnc],.tnc-chip[data-tnv],.tnc-chip[data-tnf]');
+    var a = f ? (f.hasAttribute('data-tnc') ? 'a' : f.hasAttribute('data-tnv') ? 'v' : 'f') : 'x';
+    return a + (bar.classList.contains('sm') ? 'sm' : '') + (bar.closest('.tnc-top-bar') ? 'T' : '');
+  }
+  function step(s, target, p, h) { var f = -p.k * (s.x - target) - p.c * s.v; s.v += f * h; s.x += s.v * h; }
+  function frame(now) {
+    raf = 0; var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; var busy = false;
+    Object.keys(G).forEach(function (k) {
+      var g = G[k]; if (!g.el || !g.el.isConnected) return;
+      var right = (g.tL + g.tR) >= (g.L.x + g.R.x);
+      var pL = right ? TRAIL : LEAD, pR = right ? LEAD : TRAIL;
+      var n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
+      for (var i = 0; i < n; i++) { step(g.L, g.tL, pL, h); step(g.R, g.tR, pR, h); }
+      var done = Math.abs(g.L.x - g.tL) < .2 && Math.abs(g.R.x - g.tR) < .2 && Math.abs(g.L.v) < 2 && Math.abs(g.R.v) < 2;
+      if (done) { g.L.x = g.tL; g.R.x = g.tR; g.L.v = g.R.v = 0; } else busy = true;
+      paint(g);
+    });
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+  function paint(g) { var w = Math.max(8, g.R.x - g.L.x); g.el.style.transform = 'translate(' + g.L.x.toFixed(2) + 'px,' + g.top + 'px)'; g.el.style.width = w.toFixed(2) + 'px'; g.el.style.height = g.h + 'px'; }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  var lastOn = {};
+  function sync() {
+    document.querySelectorAll('.tnc-bar').forEach(function (bar) {
+      var on = bar.querySelector('.tnc-chip.on'), k = barKey(bar);
+      if (!on || !on.offsetWidth) { var old = bar.querySelector('.tnc-glider'); if (old) old.remove(); if (bar.classList.contains('has-g')) bar.classList.remove('has-g'); return; }
+      var g = G[k] || (G[k] = { L: { x: 0, v: 0 }, R: { x: 0, v: 0 }, fresh: true });
+      var el = bar.querySelector('.tnc-glider');
+      if (!el) { el = document.createElement('i'); el.className = 'tnc-glider'; bar.insertBefore(el, bar.firstChild); }
+      g.el = el; g.top = on.offsetTop; g.h = on.offsetHeight;
+      var tL = on.offsetLeft, tR = on.offsetLeft + on.offsetWidth;
+      if (g.fresh || RM.matches) { g.L.x = g.tL = tL; g.R.x = g.tR = tR; g.L.v = g.R.v = 0; g.fresh = false; }
+      else { g.tL = tL; g.tR = tR; }
+      paint(g); if (!bar.classList.contains('has-g')) bar.classList.add('has-g');
+      if (Math.abs(g.L.x - g.tL) > .2 || Math.abs(g.R.x - g.tR) > .2) kick();
+      /* chip aktif keluar layar -> geser mulus */
+      if (tL < bar.scrollLeft + 6 || tR > bar.scrollLeft + bar.clientWidth - 6) { try { bar.scrollTo({ left: Math.max(0, tL - (bar.clientWidth - on.offsetWidth) / 2), behavior: RM.matches ? 'auto' : 'smooth' }); } catch (e) {} }
+      /* konten kategori ganti -> masuk mulus */
+      var id = on.getAttribute('data-tnc') || on.getAttribute('data-tnv');
+      if (id !== null && bar.closest('.tnc-top-bar')) {
+        if (lastOn[k] !== undefined && lastOn[k] !== id) enter(bar.closest('.tnc-top-bar').parentElement);
+        lastOn[k] = id;
+      }
+    });
+  }
+  function enter(cont) { if (!cont || RM.matches) return; cont.classList.remove('v247-enter'); void cont.offsetWidth; cont.classList.add('v247-enter'); clearTimeout(cont.__v247t); cont.__v247t = setTimeout(function () { cont.classList.remove('v247-enter'); }, 460); }
+  var sched = 0;
+  function later() { if (sched) return; sched = 1; Promise.resolve().then(function () { sched = 0; try { sync(); } catch (e) { console.warn('[v247] sync', e); } }); }
+  new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', function () { Object.keys(G).forEach(function (k) { G[k].fresh = true; }); later(); });
+  setInterval(sync, 700);
+
+  /* ---- 2. modal keluar mulus (sebelumnya hilang mendadak) ---- */
+  var SEL = '.modal-backdrop,.podium-backdrop';
+  new MutationObserver(function (recs) {
+    recs.forEach(function (r) {
+      var t = r.target; if (!t.matches || !t.matches(SEL)) return;
+      var was = /(^|\s)show(\s|$)/.test(r.oldValue || ''), now = t.classList.contains('show'), out = t.classList.contains('v247-out');
+      if (now && out) { t.classList.remove('v247-out'); clearTimeout(t.__v247o); }
+      else if (was && !now && !RM.matches && !out) {
+        t.classList.add('v247-out'); clearTimeout(t.__v247o);
+        t.__v247o = setTimeout(function () { t.classList.remove('v247-out'); }, 240);
+      }
+    });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true });
+
+  /* ---- 3. baris klasemen cuma animasi saat halaman baru masuk, bukan tiap re-render ---- */
+  var lastIn = 0;
+  document.addEventListener('animationstart', function (e) {
+    var n = e.animationName || '';
+    if (/^sbPageIn|^v247ViewIn/.test(n)) { lastIn = performance.now(); return; }
+    if (n === 'rowIn' && performance.now() - lastIn > 700) {
+      try { e.target.getAnimations().forEach(function (a) { if (a.animationName === 'rowIn') a.cancel(); }); } catch (x) {}
+    }
+  }, true);
 })();
 
 </script>
