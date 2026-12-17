@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.248</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.249</div>
     </div>
   </div>
 
@@ -45200,6 +45200,56 @@ html.dark .tnc-glider { background: #94b946; box-shadow: 0 4px 14px rgba(148,185
   new MutationObserver(function (recs) {
     recs.forEach(function (r) { r.addedNodes.forEach(function (n) { if (n.id === 'plqOverlay') hook(n); }); });
   }).observe(document.body, { childList: true });
+})();
+
+</script>
+<script id="codex-revision-v073249-js">
+(function () {
+  'use strict';
+  if (window.__fix249) return; window.__fix249 = 1;
+  var NOTE = 'Sesi lagi jalan. Ganti mode partner = reset sesi (skor hilang).';
+  function running() { try { return !!(state.started && state.rounds && state.rounds.length); } catch (e) { return false; } }
+  var pending = null, confirmed = false, saved = null;
+
+  /* 1. tombol Tetap/Rotasi tetap bisa dipencet (sebelumnya disabled / diabaikan diam-diam kalau ada sesi jalan) */
+  function unlock() {
+    document.querySelectorAll('#rotToggle button[disabled]').forEach(function (b) { b.removeAttribute('disabled'); });
+    var h = document.getElementById('rotHint');
+    if (h && /Gak bisa diganti saat sesi jalan/.test(h.textContent)) h.textContent = NOTE;
+  }
+  new MutationObserver(function () { unlock(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['disabled'], subtree: true, childList: true, characterData: true });
+  setTimeout(unlock, 300);
+
+  /* 2. kalau sesi lagi jalan: konfirmasi dulu, lalu reset sesi + terapkan mode baru */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#rotToggle button[data-rot]'); if (!b) return;
+    if (!running()) return;                       /* jalur normal: handler asli */
+    e.stopImmediatePropagation(); e.preventDefault();
+    var want = b.getAttribute('data-rot');
+    var cur = (state.format === 'club_sparing' && state.sparingRot) ? '1' : '0';
+    var rm = document.getElementById('resetModal'); if (!rm) return;
+    pending = want; confirmed = false;
+    var h3 = rm.querySelector('h3'), p = rm.querySelector('p');
+    if (!saved) saved = { h3: h3.innerHTML, p: p.innerHTML };
+    h3.textContent = 'Ganti mode partner?';
+    p.innerHTML = 'Mode ' + (want === '1' ? '<strong>Rotasi</strong>' : '<strong>Tetap</strong>') + ' butuh sesi baru. Sesi yang lagi jalan (semua round, skor, standings) akan dihapus. Setup tetap ada.<br><br>Mau backup dulu? <strong>Cancel</strong>, lalu pencet icon save di header.';
+    rm.classList.add('show');
+  }, true);
+  var cb = document.getElementById('confirmReset');
+  if (cb) cb.addEventListener('click', function () { if (pending !== null) confirmed = true; }, true);
+  var rm = document.getElementById('resetModal');
+  if (rm) new MutationObserver(function () {
+    if (rm.classList.contains('show') || pending === null) return;
+    var want = pending, ok = confirmed;
+    pending = null; confirmed = false;
+    if (saved) { rm.querySelector('h3').innerHTML = saved.h3; rm.querySelector('p').innerHTML = saved.p; saved = null; }
+    if (!ok) return;
+    try {
+      state.format = 'club_sparing'; state.sparingRot = want === '1';
+      var card = document.querySelector('[data-format="club_sparing"]'); if (card) card.click();
+      if (typeof saveState === 'function') saveState();
+    } catch (err) { console.warn('[v249] apply', err); }
+  }).observe(rm, { attributes: true, attributeFilter: ['class'] });
 })();
 
 </script>
