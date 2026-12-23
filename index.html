@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.249</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.250</div>
     </div>
   </div>
 
@@ -45252,6 +45252,37 @@ html.dark .tnc-glider { background: #94b946; box-shadow: 0 4px 14px rgba(148,185
   }).observe(rm, { attributes: true, attributeFilter: ['class'] });
 })();
 
+</script>
+<script id="codex-revision-v073250-js">
+/* v0.73.250 -- FIX: caption plakat Champions nempelin badge ke nama ("BerryKI +5").
+   Akar: champNames() (v227) ambil .textContent dari .podium-name, padahal elemen itu isinya nama + badge
+   gender/klub (.gender-badge) + bonus (.bonus-marker). textContent nelen semuanya tanpa pemisah.
+   Fix: caption plakat dibaca ulang dari clone .podium-name yang badge/bonus/svg-nya dibuang (pola sama
+   kayak kartu grup di v0.73.1xx). Badge dan "+N" di kartu podium TIDAK berubah. Blok v227 gak diedit:
+   plakat dirender ulang lewat observer di #plqOverlay, cuma isi <b> caption yang diganti. */
+(function () {
+  'use strict';
+  function clean() {
+    var out = [];
+    [].forEach.call(document.querySelectorAll('#podiumContent .podium-slot.first .podium-name'), function (e) {
+      var c = e.cloneNode(true);
+      [].forEach.call(c.querySelectorAll('.bonus-marker, .gender-badge, .club-badge, svg'), function (x) { x.remove(); });
+      var t = (c.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t) out.push(t);
+    });
+    return out;
+  }
+  function fix(ov) {
+    try {
+      var b = ov && ov.querySelector('.plq-name b'); if (!b) return;
+      var n = clean(); if (n.length) b.textContent = n.join(' \u00b7 ');
+    } catch (err) { console.warn('[v250] caption', err); }
+  }
+  new MutationObserver(function (recs) {
+    recs.forEach(function (r) { [].forEach.call(r.addedNodes, function (n) { if (n.id === 'plqOverlay') fix(n); }); });
+  }).observe(document.body, { childList: true });
+  var cur = document.getElementById('plqOverlay'); if (cur) fix(cur);
+})();
 </script>
 </body>
 </html>
