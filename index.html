@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.253</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.254</div>
     </div>
   </div>
 
@@ -45755,5 +45755,53 @@ html:not(.dark) body:not(.viewer-mode)::before {
   height: calc(env(safe-area-inset-top, 0px) + 1px) !important;
 }
 </style>
+<script id="codex-revision-v073254-js">
+/* v0.73.254 -- dock (#bottomNav) nyangkut naik di layar iPhone (Setup, habis ngetik nama).
+   Penyebab (kesimpulan dari screenshot + kode, belum direproduksi di iPhone asli):
+   v0.70.44 cuma nempelin dock ke tepi bawah visual viewport kalau visual viewport MENGECIL
+   (keyboard buka: gap > 0). iOS kadang meninggalkan visual viewport yang ke-PAN ke bawah
+   (offsetTop > 0) setelah keyboard ditutup; dock (fixed di layout viewport) jadi keliatan
+   naik sebesar offsetTop, header ikut keluar dari layar. Kasus itu dulu diabaikan.
+   Temuan tambahan (TERKONFIRMASI di Chrome): ada aturan CSS `.bottom-nav{transform:none !important}`, jadi
+   transform inline v0.70.44 (tanpa !important) SELAMA INI KALAH dan glue-nya gak pernah jalan. Di sini
+   dipasang dengan prioritas important.
+   Fix: (1) dock di-glue ke tepi bawah visual viewport untuk dua arah (mengecil maupun pan),
+   (2) kalau gak ada field yang lagi fokus dan viewport masih ke-pan, geser scroll 1px bolak-balik
+   buat nyuruh iOS ngereset visual viewport. Blok v0.70.44 tidak diedit (append-only). */
+(function () {
+  var vv = window.visualViewport;
+  if (!vv) return;
+  var bn = document.getElementById('bottomNav');
+  if (!bn) return;
+  var raf = 0, t = 0;
+  function editing() {
+    var a = document.activeElement;
+    return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  }
+  function apply() {
+    raf = 0;
+    var delta = (vv.offsetTop + vv.height) - window.innerHeight; // <0: keyboard, >0: ke-pan ke bawah
+    if (Math.abs(delta) > 0.5) bn.style.setProperty('transform', 'translateY(' + delta + 'px)', 'important');
+    else bn.style.removeProperty('transform');
+  }
+  function unstick() {
+    t = 0;
+    if (editing() || vv.offsetTop <= 1) return;
+    var y = window.scrollY;
+    window.scrollBy(0, 1);
+    window.scrollTo(window.scrollX, y);
+  }
+  function sync() {
+    if (!raf) raf = requestAnimationFrame(apply);
+    if (!editing() && vv.offsetTop > 1) { clearTimeout(t); t = setTimeout(unstick, 350); }
+  }
+  vv.addEventListener('resize', sync);
+  vv.addEventListener('scroll', sync);
+  document.addEventListener('focusout', function () { setTimeout(sync, 400); });
+  window.addEventListener('orientationchange', function () { setTimeout(sync, 250); });
+  window.__ptDockSync = apply; // dipakai tes
+  sync();
+})();
+</script>
 </body>
 </html>
