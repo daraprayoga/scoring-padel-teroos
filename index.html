@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.250</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.251</div>
     </div>
   </div>
 
@@ -45282,6 +45282,329 @@ html.dark .tnc-glider { background: #94b946; box-shadow: 0 4px 14px rgba(148,185
     recs.forEach(function (r) { [].forEach.call(r.addedNodes, function (n) { if (n.id === 'plqOverlay') fix(n); }); });
   }).observe(document.body, { childList: true });
   var cur = document.getElementById('plqOverlay'); if (cur) fix(cur);
+})();
+</script>
+<style id="codex-revision-v073251-css">
+/* ============================================================
+   v0.73.251 -- LIQUID GLASS (light mode saja).
+   Kaca cuma di lapisan kontrol mengambang: pill header, dock bawah,
+   popover skor, toast, Back to Live, tombol Close modal,
+   kontrol TV, tombol Back mode klub, dock turnamen (di iframe).
+   Kartu, tombol aksi, isi modal, plakat TETAP solid. Dark mode TIDAK disentuh
+   (semua selector di-scope html:not(.dark)). Material: clear (fill terang tembus
+   + blur + rim). Bengkok di tepi (refraksi) hanya di Chromium, Safari jatuh ke
+   blur + rim. JS: codex-revision-v073251-js.
+   ============================================================ */
+html:not(.dark) {
+  --lg-fill: rgba(246, 246, 242, 0.42);
+  --lg-ink: #161616;
+  --lg-rim: #000;
+  --lg-rim-side: .30;
+  --lg-rim-flat: .10;
+  --lg-shadow: 0 6px 20px rgba(0, 0, 0, .08), inset 0 1px 1px rgba(255, 255, 255, .7), inset 0 -1px 1px rgba(255, 255, 255, .5);
+}
+html:not(.dark) .lg {
+  isolation: isolate;
+  background: var(--lg-fill) !important;
+  color: var(--lg-ink);
+  border: 0 !important;
+  box-shadow: var(--lg-shadow) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.7) !important;
+  backdrop-filter: blur(3px) saturate(1.7) !important;
+}
+html:not(.dark) .lg.lg-refract {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: var(--lg-bf) !important;
+}
+.lg > svg.lg-rim { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
+.lg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---- header: bar full-bleed diganti fade tipis, kontrol jadi satu pill kaca ---- */
+html:not(.dark) header {
+  background: linear-gradient(rgb(245,240,230) 0, rgb(245,240,230) 62%, rgba(245,240,230,0) 100%) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not(.dark) header .header-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 40px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  width: auto !important;
+}
+html:not(.dark) header .header-actions .icon-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--lg-ink) !important;
+  width: 33px !important;
+  height: 33px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+html:not(.dark) header .header-actions .off,
+html:not(.dark) header .header-actions #fbPushStatus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 8px !important;
+  font-size: 10px !important;
+}
+
+/* ---- dock bawah ---- */
+html:not(.dark) .bottom-nav {
+  border-radius: 999px !important;
+}
+html:not(.dark) .bottom-nav::before,
+html:not(.dark) .bottom-nav::after { display: none !important; }
+html:not(.dark) .bottom-nav .dock-pill {
+  background: rgba(82, 102, 39, .16) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+}
+html:not(.dark) .bottom-nav .bottom-tab,
+html:not(.dark) .bottom-nav .bottom-tab.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html:not(.dark) .bottom-nav .bottom-tab { color: var(--lg-ink) !important; }
+html:not(.dark) .bottom-nav .bottom-tab.active { color: #33500a !important; }
+html:not(.dark) .bottom-nav .format-badge {
+  background: rgba(255, 255, 255, .45) !important;
+  border: 0 !important;
+  color: #33500a !important;
+}
+
+/* ---- popover skor ---- */
+html:not(.dark) .score-quick-pick.lg { border-radius: 22px !important; }
+html:not(.dark) .score-quick-pick.lg .score-quick-chip:not(.on) {
+  background: rgba(255, 255, 255, .55) !important;
+  border-color: rgba(60, 93, 0, .10) !important;
+}
+
+/* ---- toast, Back to Live, Close modal, Back klub ---- */
+html:not(.dark) #appToast.lg,
+html:not(.dark) .toast.lg {
+  color: #33500a !important;
+  border-radius: 999px !important;
+  padding: 11px 20px !important;
+}
+html:not(.dark) #viewerLiveBtn.lg {
+  --lg-fill: rgba(201, 169, 97, .42);
+  color: #3a2c05 !important;
+  border-radius: 999px !important;
+}
+html:not(.dark) .modal [data-close].lg,
+html:not(.dark) .modal-header-row .ghost-btn.lg {
+  border-radius: 999px !important;
+  color: var(--lg-ink) !important;
+}
+html:not(.dark) #ktkBack.lg {
+  color: #33500a !important;
+  border-radius: 999px !important;
+}
+
+/* ---- kontrol TV (latar hitam: kaca putih tipis, teks putih) ---- */
+.pttv-bar > div.lg {
+  --lg-fill: rgba(255, 255, 255, .16);
+  --lg-ink: #fff;
+  color: #fff !important;
+  --lg-rim: #fff;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 1px 1px rgba(255,255,255,.35) !important;
+}
+.pttv-bar > div.lg:hover { background: rgba(255, 255, 255, .28) !important; }
+
+@media (prefers-reduced-transparency: reduce) {
+  html:not(.dark) .lg { --lg-fill: #fbf8f1; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-contrast: more) {
+  html:not(.dark) { --lg-rim-side: .8; --lg-rim-flat: .6; }
+}
+@media (forced-colors: active) {
+  .lg { border: 1px solid ButtonText !important; }
+  .lg > svg.lg-rim { display: none; }
+}
+html.dark .lg > svg.lg-rim { display: none; }
+</style>
+<script id="codex-revision-v073251-js">
+/* v0.73.251 -- LIQUID GLASS (light mode). Gambar rim SVG + refraksi (Chromium saja) untuk elemen
+   kontrol mengambang. CSS-nya di codex-revision-v073251-css. Tidak mengubah logika/markup app:
+   cuma nambah class .lg + <svg> rim di dalam elemen target. Dark mode: rim disembunyiin CSS. */
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var isChromium = !!(navigator.userAgentData && navigator.userAgentData.brands &&
+    navigator.userAgentData.brands.some(function (b) { return /Chromium/.test(b.brand); }));
+  var uid = 0;
+  var TARGETS = [
+    ['.header-actions', 999],
+    ['#bottomNav', 999],
+    ['.score-quick-pick', 22],
+    ['#appToast', 999],
+    ['#viewerLiveBtn', 999],
+    ['.modal [data-close].ghost-btn', 999],
+    ['#ktkBack', 999],
+    ['.pttv-bar > div', 999],
+    ['.dock', 30],
+    ['.toast', 999]
+  ];
+  var state = new WeakMap();
+
+  function defsOf(doc) {
+    var d = doc.getElementById('lgDefs');
+    if (!d) {
+      d = doc.createElementNS(NS, 'svg');
+      d.setAttribute('id', 'lgDefs'); d.setAttribute('class', 'lg-defs'); d.setAttribute('aria-hidden', 'true');
+      (doc.body || doc.documentElement).appendChild(d);
+    }
+    return d;
+  }
+
+  // peta displacement: rounded-rect SDF, tarikan ke dalam di pinggir
+  function lensMap(doc, W, H, r, depth, pull) {
+    var c = doc.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), m = g.createImageData(W, H);
+    var hx = W / 2, hy = H / 2, ix = hx - r, iy = hy - r;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var px = x + .5 - hx, py = y + .5 - hy;
+      var qx = Math.abs(px) - ix, qy = Math.abs(py) - iy;
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+      var sdf = Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - r;
+      var d = -sdf, dx = 0, dy = 0;
+      if (d >= 0 && d < depth) {
+        var f = -pull * Math.pow(1 - d / depth, 3);
+        if (ox > 0 && oy > 0) { var l = Math.sqrt(ox * ox + oy * oy) || 1; dx = ox / l * Math.sign(px); dy = oy / l * Math.sign(py); }
+        else if (qx > qy) { dx = Math.sign(px); }
+        else { dy = Math.sign(py); }
+        dx *= f; dy *= f;
+      }
+      var i = (y * W + x) * 4;
+      m.data[i] = 127.5 + dx / (2 * pull) * 255;
+      m.data[i + 1] = 127.5 + dy / (2 * pull) * 255;
+      m.data[i + 2] = 0; m.data[i + 3] = 255;
+    }
+    g.putImageData(m, 0, 0);
+    return c.toDataURL();
+  }
+
+  function draw(el, pref) {
+    var st = state.get(el); if (!st) return;
+    if (!el.isConnected) { teardown(el); return; }
+    var W = el.offsetWidth, H = el.offsetHeight;
+    if (!W || !H) return;
+    if (st.w === W && st.h === H) return;
+    st.w = W; st.h = H;
+    var doc = el.ownerDocument, R = Math.min(H / 2, pref), id = st.id;
+    var old = doc.getElementById(id + 'f'); if (old) old.remove();
+    if (isChromium) {
+      var depth = Math.min(.24 * H, R), pull = .98 * H;
+      var url = lensMap(doc, W, H, R, depth, pull);
+      defsOf(doc).insertAdjacentHTML('beforeend',
+        '<filter id="' + id + 'f" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '" color-interpolation-filters="sRGB">' +
+        '<feImage href="' + url + '" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="m"/>' +
+        '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + (2 * pull) + '" xChannelSelector="R" yChannelSelector="G"/>' +
+        '<feGaussianBlur stdDeviation="' + (.06 * H) + '" edgeMode="duplicate"/>' +
+        '<feColorMatrix type="saturate" values="1.5"/></filter>');
+      el.style.setProperty('--lg-bf', 'url(#' + id + 'f)');
+      el.classList.add('lg-refract');
+    }
+    var grad = function (k, col, stops) {
+      return '<linearGradient id="' + id + k + '">' + stops.map(function (s) {
+        return '<stop offset="' + s[0] + '" stop-color="' + col + '" stop-opacity="' + s[1] + '"/>'; }).join('') + '</linearGradient>';
+    };
+    var rect = function (i, a) {
+      return '<rect x="' + i + '" y="' + i + '" width="' + (W - 2 * i) + '" height="' + (H - 2 * i) + '" rx="' + Math.max(R - i, 0) + '" ' + a + '/>';
+    };
+    var rimW = el.closest && el.closest('#ptTv, .pttv-bar') ? '#fff' : '#fff';
+    st.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    st.svg.innerHTML = '<defs>' +
+      grad('w', rimW, [[0, 0], [.06, .5], [.17, 1], [.83, 1], [.94, .5], [1, 0]]) +
+      grad('k', '#000', [[0, .45], [.05, .35], [.18, .14], [.3, .06], [.7, .06], [.82, .14], [.95, .35], [1, .45]]) + '</defs>' +
+      rect(Math.max(.6, .008 * H), 'fill="none" stroke="url(#' + id + 'w)" stroke-width="' + Math.max(1.2, .03 * H) + '"') +
+      rect(.3, 'fill="none" stroke="url(#' + id + 'k)" stroke-width="' + Math.max(.7, .014 * H) + '"');
+  }
+
+  function teardown(el) {
+    var st = state.get(el); if (!st) return;
+    st.ro.disconnect();
+    var f = el.ownerDocument.getElementById(st.id + 'f'); if (f) f.remove();
+    state.delete(el);
+  }
+
+  function attach(el, pref) {
+    if (state.has(el) || el.classList.contains('lg')) return;
+    var doc = el.ownerDocument, win = doc.defaultView;
+    if (win.getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    var svg = doc.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'lg-rim'); svg.setAttribute('aria-hidden', 'true');
+    el.insertBefore(svg, el.firstChild);
+    el.classList.add('lg');
+    var st = { id: 'lg' + (++uid), svg: svg, w: 0, h: 0 };
+    st.ro = new win.ResizeObserver(function () { draw(el, pref); });
+    state.set(el, st);
+    st.ro.observe(el);
+    draw(el, pref);
+  }
+
+  function scan(root) {
+    TARGETS.forEach(function (t) {
+      if (root.matches && root.matches(t[0])) attach(root, t[1]);
+      if (root.querySelectorAll) root.querySelectorAll(t[0]).forEach(function (e) { attach(e, t[1]); });
+    });
+  }
+
+  function watch(doc) {
+    scan(doc.body || doc.documentElement);
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        r.addedNodes.forEach(function (n) { if (n.nodeType === 1 && !(n.classList && n.classList.contains('lg-defs'))) scan(n); });
+        r.removedNodes.forEach(function (n) {
+          if (n.nodeType === 1 && state.has(n)) teardown(n);
+        });
+        // elemen yang baru dapat class "visible" (roundPillNav)
+        if (r.type === 'attributes' && r.target.nodeType === 1) {
+          TARGETS.forEach(function (t) { if (r.target.matches(t[0])) attach(r.target, t[1]); });
+        }
+      });
+    }).observe(doc.body || doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  // iframe modul turnamen / klub (srcdoc, same-origin): inject CSS + jalankan scan di dalamnya
+  function hookFrame(fr) {
+    if (fr.__lg) return; fr.__lg = true;
+    var go = function () {
+      try {
+        var d = fr.contentDocument; if (!d || !d.body || d.getElementById('lgFrameCss')) return;
+        var css = document.getElementById('codex-revision-v073251-css');
+        var s = d.createElement('style'); s.id = 'lgFrameCss'; s.textContent = css ? css.textContent : '';
+        d.head.appendChild(s);
+        watch(d);
+      } catch (e) { console.warn('[v251] frame', e); }
+    };
+    fr.addEventListener('load', go);
+    go();
+  }
+
+  function init() {
+    watch(document);
+    var ob = new MutationObserver(function () {
+      document.querySelectorAll('iframe').forEach(hookFrame);
+    });
+    ob.observe(document.body, { childList: true, subtree: true });
+    document.querySelectorAll('iframe').forEach(hookFrame);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
