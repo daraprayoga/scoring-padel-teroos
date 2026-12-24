@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.251</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.252</div>
     </div>
   </div>
 
@@ -45604,6 +45604,130 @@ html.dark .lg > svg.lg-rim { display: none; }
     ob.observe(document.body, { childList: true, subtree: true });
     document.querySelectorAll('iframe').forEach(hookFrame);
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<style id="codex-revision-v073252-css">
+/* ============================================================
+   v0.73.252 -- (1) warna header = warna area safe-area (jam/sinyal) di semua device.
+   (2) kartu profil pemain (stats recap pas nama dipencet) jadi liquid glass, light mode.
+
+   (1) AKAR: header v0.73.90 (codex-revision-v07390-css) menang di cascade dengan
+   `html:not(.dark) body:not(.viewer-mode) header` = rgba(251,247,240,.94) !important
+   + garis bawah dari v07329. Warna itu (komposit 250,247,241) beda dari html bg #f5f0e6
+   (245,240,230). Header sticky di top:env(safe-area-inset-top), jadi strip di atasnya
+   (jam/sinyal, PWA black-translucent) kelihatan html bg, bukan warna header -> ada seam.
+   v0.73.142/143 cuma nyinkronin meta theme-color (Android); iOS home-screen gak baca meta itu.
+   v0.73.251 juga kalah cascade (specificity 0,1,2 vs 0,2,3).
+   FIX: header jadi SOLID #f5f0e6 = html bg, tanpa border/shadow, specificity sama (0,2,3)
+   dan ditaruh paling akhir. Fade tipis di bawah header lewat ::after. __ptSyncThemeColor
+   baca backgroundColor header jadi meta theme-color ikut #f5f0e6.
+   Dark mode tidak disentuh.
+   ============================================================ */
+html:not(.dark) body:not(.viewer-mode) header,
+html:not(.dark) body.viewer-mode header,
+html:not(.dark) body header {
+  background: #f5f0e6 !important;
+  background-color: #f5f0e6 !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not(.dark) header::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  height: 14px;
+  background: linear-gradient(#f5f0e6, rgba(245, 240, 230, 0));
+  pointer-events: none;
+}
+
+/* ---- (2) kartu profil pemain: scrim terang + panel liquid glass ---- */
+html:not(.dark) #playerProfileModal {
+  background: rgba(36, 44, 17, 0.20) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.2) !important;
+  backdrop-filter: blur(6px) saturate(1.2) !important;
+}
+html:not(.dark) .pp-panel.lg {
+  --lg-fill: rgba(252, 250, 245, 0.56);
+  border-radius: 28px 28px 0 0 !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.8) !important;
+  backdrop-filter: blur(22px) saturate(1.8) !important;
+  box-shadow: 0 -8px 40px rgba(36, 44, 17, .16), inset 0 1.5px 1px rgba(255, 255, 255, .85) !important;
+}
+html:not(.dark) .pp-panel.lg.lg-refract {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: var(--lg-bf) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:not(.dark) .pp-panel.lg { --lg-fill: #f8f5ee; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:not(.dark) #playerProfileModal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(16,19,7,.55) !important; }
+}
+</style>
+<script id="codex-revision-v073252-js">
+/* v0.73.252 -- liquid glass buat panel profil pemain (.pp-panel, bottom sheet).
+   Versi ringkas dari mesin v0.73.251 (blok v251 tidak diedit, append-only), plus dua hal:
+   panel nempel di bawah layar (rim & lensa bagian bawah dibuka), dan refraksi dibatasi
+   (panel tinggi, jadi tarikan lensa gak boleh ikut tinggi panel). Chromium: bengkok di
+   pinggir + blur. Safari: blur + rim (CSS .lg). Dark mode: CSS gak aktif, rim disembunyiin. */
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var isChromium = !!(navigator.userAgentData && navigator.userAgentData.brands &&
+    navigator.userAgentData.brands.some(function (b) { return /Chromium/.test(b.brand); }));
+  var R = 28, PULL = 40, SD = 9, id = 'lgpp';
+
+  function lens(W, H) {
+    var Hv = H + 2 * R, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), m = g.createImageData(W, H);
+    var hx = W / 2, hy = Hv / 2, ix = hx - R, iy = hy - R, depth = R;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var px = x + .5 - hx, py = y + .5 - hy, qx = Math.abs(px) - ix, qy = Math.abs(py) - iy;
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+      var d = -(Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - R), dx = 0, dy = 0;
+      if (d >= 0 && d < depth) {
+        var f = -PULL * Math.pow(1 - d / depth, 3);
+        if (ox > 0 && oy > 0) { var l = Math.sqrt(ox * ox + oy * oy) || 1; dx = ox / l * Math.sign(px); dy = oy / l * Math.sign(py); }
+        else if (qx > qy) dx = Math.sign(px); else dy = Math.sign(py);
+        dx *= f; dy *= f;
+      }
+      var i = (y * W + x) * 4;
+      m.data[i] = 127.5 + dx / (2 * PULL) * 255; m.data[i + 1] = 127.5 + dy / (2 * PULL) * 255; m.data[i + 2] = 0; m.data[i + 3] = 255;
+    }
+    g.putImageData(m, 0, 0); return c.toDataURL();
+  }
+
+  function mount(el) {
+    if (el.classList.contains('lg')) return;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'lg-rim'); svg.setAttribute('aria-hidden', 'true');
+    el.insertBefore(svg, el.firstChild); el.classList.add('lg');
+    var defs = document.createElementNS(NS, 'svg');
+    defs.setAttribute('class', 'lg-defs'); defs.setAttribute('aria-hidden', 'true'); document.body.appendChild(defs);
+    var lw = 0, lh = 0;
+    function draw() {
+      var W = el.offsetWidth, H = el.offsetHeight; if (!W || !H || (W === lw && H === lh)) return; lw = W; lh = H;
+      if (isChromium) {
+        defs.innerHTML = '<filter id="' + id + 'f" filterUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '" color-interpolation-filters="sRGB">' +
+          '<feImage href="' + lens(W, H) + '" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="m"/>' +
+          '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + (2 * PULL) + '" xChannelSelector="R" yChannelSelector="G"/>' +
+          '<feGaussianBlur stdDeviation="' + SD + '" edgeMode="duplicate"/><feColorMatrix type="saturate" values="1.7"/></filter>';
+        el.style.setProperty('--lg-bf', 'url(#' + id + 'f)'); el.classList.add('lg-refract');
+      }
+      var Hx = H + 2 * R;
+      var grad = function (k, col, st) { return '<linearGradient id="' + id + k + '">' + st.map(function (s) { return '<stop offset="' + s[0] + '" stop-color="' + col + '" stop-opacity="' + s[1] + '"/>'; }).join('') + '</linearGradient>'; };
+      var rect = function (i, a) { return '<rect x="' + i + '" y="' + i + '" width="' + (W - 2 * i) + '" height="' + (Hx - 2 * i) + '" rx="' + (R - i) + '" ' + a + '/>'; };
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.innerHTML = '<defs>' + grad('w', '#fff', [[0, 0], [.04, .6], [.12, 1], [.88, 1], [.96, .6], [1, 0]]) +
+        grad('k', '#000', [[0, .35], [.04, .25], [.12, .08], [.3, .04], [.7, .04], [.88, .08], [.96, .25], [1, .35]]) + '</defs>' +
+        rect(.8, 'fill="none" stroke="url(#' + id + 'w)" stroke-width="1.6"') + rect(.3, 'fill="none" stroke="url(#' + id + 'k)" stroke-width=".7"');
+    }
+    new ResizeObserver(draw).observe(el); draw();
+  }
+  function init() { var p = document.querySelector('.pp-panel'); if (p) mount(p); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
