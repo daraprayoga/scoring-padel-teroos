@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.252</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.253</div>
     </div>
   </div>
 
@@ -45731,5 +45731,29 @@ html:not(.dark) .pp-panel.lg.lg-refract {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<style id="codex-revision-v073253-css">
+/* ============================================================
+   v0.73.253 -- hilangkan garis tipis (1px) antara strip jam/sinyal dan header.
+   AKAR: strip status bar digambar oleh `body:not(.viewer-mode)::before` (fixed, tinggi
+   env(safe-area-inset-top), z-index 99999, rgba(252,249,242,.82) + backdrop-filter blur(18px)).
+   Warnanya beda tipis dari header solid #f5f0e6 (v0.73.252), dan backdrop-filter di tepi
+   bawah elemen setipis safe-area itu bikin garis 1px di WebKit (tepi blur). Garis ada tepat
+   di y = safe-area-inset-top = tepi bawah strip (diukur dari screenshot iPhone Oka: 1px,
+   rgb(224,220,211) di y=166 dari 2576 px).
+   FIX: strip dibuat solid #f5f0e6 (sama dengan header, html bg, dan theme-color), TANPA
+   backdrop-filter / shadow / border, dan 1px lebih tinggi supaya numpuk ke header (warna
+   sama) -> gak ada celah subpiksel. Light mode saja; dark mode tidak disentuh.
+   ============================================================ */
+html:not(.dark) body:not(.viewer-mode)::before {
+  background: #f5f0e6 !important;
+  background-color: #f5f0e6 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  height: calc(env(safe-area-inset-top, 0px) + 1px) !important;
+}
+</style>
 </body>
 </html>
