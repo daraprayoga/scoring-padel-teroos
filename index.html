@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.260</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.261</div>
     </div>
   </div>
 
@@ -46225,5 +46225,18 @@ html.dark:not(#lg260) [data-action="podium"].pdm-live .trophy-pdm-icn { filter: 
   sync();
 })();
 </script>
+<style id="codex-revision-v073261-css">
+/* v0.73.261 -- lebar pill tombol dark = light. Status OFFLINE/LIVE di pill header: di light
+   tampil 12px (padding 4/7, tinggi 20), di dark kena aturan 10px (padding 0/8, tinggi 10)
+   dan jarak antar tombol light 4px vs dark 0. Total pill header dark 20px lebih sempit. Dark disamakan dengan nilai light. */
+html.dark:not(#lg261) header .header-actions #fbPushStatus,
+html.dark:not(#lg261) header .header-actions .off {
+  font-size: 12px !important;
+  line-height: 12px !important;
+  padding: 4px 7px !important;
+  height: 20px !important;
+}
+html.dark:not(#lg261) header .header-actions { gap: 4px !important; }
+</style>
 </body>
 </html>
