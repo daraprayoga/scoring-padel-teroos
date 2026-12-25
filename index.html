@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.254</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.257</div>
     </div>
   </div>
 
@@ -45803,5 +45803,106 @@ html:not(.dark) body:not(.viewer-mode)::before {
   sync();
 })();
 </script>
+<style id="codex-revision-v073255-css">
+/* ============================================================
+   v0.73.255 -- permukaan "chrome" kontrol di layar Skor satu bahan (light mode).
+   Sebelumnya: kartu ROUND atas, tombol ronde, dan Hapus/Tambah/Jadwal/Status putih murni
+   (#fff) sementara kartu court yang sudah lengkap (.sb-court-card.complete) #f5f7ee, jadi
+   kelihatan beda bahan. Kartu court BELUM lengkap tetap putih (#fff) = sinyal status "masih
+   dimainin" dan sengaja tidak diubah; di sistem ini court aktif paling terang, chrome dan court
+   selesai senada.
+   Selector pakai :not(#lg255) sebagai pengungkit specificity (ID) karena rule lama
+   bertumpuk dan !important (v0.73.254 versi tanpa pengungkit kalah di cascade).
+   Bahan (diambil dari CSS asli .sb-court-card.complete): fill #f5f7ee, rim putih 1px
+   rgba(255,255,255,.9), bayangan lembut 0 10px 26px / 0 2px 6px rgba(44,68,0,.10/.06).
+   Tombol ronde non-aktif: fill sama + border hijau pudar (bukan abu). Ronde aktif TIDAK diubah.
+   Next Round, End, Podium, dan tombol utama lain TIDAK diubah. Solid, bukan glass. Dark mode tidak diubah.
+   ============================================================ */
+html:not(.dark):not(#lg255) body .sb-topbar {
+  background: #f5f7ee !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 10px 26px rgba(44, 68, 0, 0.10), 0 2px 6px rgba(44, 68, 0, 0.06) !important;
+}
+html:not(.dark):not(#lg255) body .round-pill:not(.active) {
+  background: #f5f7ee !important;
+  background-image: none !important;
+  border: 1px solid rgba(82, 102, 39, 0.30) !important;
+  box-shadow: 0 2px 6px rgba(44, 68, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+html:not(.dark):not(#lg255) body .ghost-btn.sb-action-sm {
+  background: #f5f7ee !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 4px 14px rgba(44, 68, 0, 0.09), 0 1px 3px rgba(44, 68, 0, 0.06) !important;
+}
+</style>
+<style id="codex-revision-v073256-css">
+/* v0.73.256 -- popover skor: lebih pekat, nempel di kotak yang di-tap, tanpa handle seleksi.
+   Light mode untuk kaca; sisanya (caret/seleksi) berlaku semua tema. */
+html body .sb-score-input {
+  caret-color: transparent !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+html body .sb-score-input::selection { background: transparent !important; color: inherit !important; }
+html:not(.dark) .score-quick-pick.lg {
+  --lg-fill: rgba(249, 250, 244, .90);
+}
+html:not(.dark) .score-quick-pick.lg .score-quick-chip:not(.on) {
+  background: rgba(255, 255, 255, .78) !important;
+}
+</style>
+<script id="codex-revision-v073256-js">
+(function(){
+  /* v0.73.256 -- skor: keyboard HP pakai pad dial (inputmode tel, ada * dan #), popover tetap.
+     render() lama selalu set inputMode='numeric' lagi, jadi di-set 'tel' tiap kali
+     jari menyentuh kotak skor (sebelum fokus). */
+  function isScore(el){ return !!(el && el.classList && el.classList.contains('sb-score-input')); }
+  function noKb(e){
+    var t = e.target;
+    if (isScore(t)) { try { t.inputMode = 'tel'; t.setAttribute('inputmode','tel'); } catch(_){} }
+  }
+  ['pointerdown','touchstart','mousedown','focusin'].forEach(function(n){
+    document.addEventListener(n, noKb, true);
+  });
+  document.addEventListener('focusin', function(e){
+    var t = e.target;
+    if (!isScore(t)) return;
+    try { var n = (t.value || '').length; t.setSelectionRange(n, n); } catch(_){}
+  }, true);
+
+  /* Posisi popover: hitung ulang setelah layar selesai bergeser dan saat visual viewport berubah. */
+  function place(){
+    var p = document.querySelector('.score-quick-pick');
+    var a = document.activeElement;
+    if (!p || !isScore(a)) return;
+    var r = a.getBoundingClientRect(), vv = window.visualViewport;
+    var vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
+    var ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
+    var pw = p.offsetWidth || 200, ph = p.offsetHeight || 44;
+    var left = r.left + r.width / 2 - pw / 2;
+    left = Math.max(ox + 8, Math.min(left, ox + vw - pw - 8));
+    var top = r.bottom + 8;
+    if (top + ph > oy + vh - 12) top = r.top - ph - 8;
+    top = Math.max(oy + 8, top);
+    p.style.left = left + 'px';
+    p.style.top = top + 'px';
+  }
+  var raf = 0;
+  function sched(){ if (raf) return; raf = requestAnimationFrame(function(){ raf = 0; place(); }); }
+  document.addEventListener('focusin', function(e){
+    if (!isScore(e.target)) return;
+    [0, 60, 250, 500].forEach(function(ms){ setTimeout(place, ms); });
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', sched);
+    window.visualViewport.addEventListener('scroll', sched);
+  }
+})();
+</script>
+<style id="codex-revision-v073257-css">
+/* v0.73.257 -- unslop-ui B4: angka ronde dan stepper selebar sama, tidak goyang saat berubah */
+.sb-round-num, .stepper .stepper-input { font-variant-numeric: tabular-nums; }
+</style>
 </body>
 </html>
