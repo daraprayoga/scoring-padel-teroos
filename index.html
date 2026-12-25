@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.258</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.259</div>
     </div>
   </div>
 
@@ -45921,6 +45921,217 @@ html:not(.dark):not(#lg258) body [data-action="next"].is-blocked{
   opacity:1 !important; background:#d3dcb8 !important; background-image:none !important; color:#33430d !important; box-shadow:none !important;
 }
 html:not(.dark):not(#lg258) body [data-action="next"].is-blocked svg{ stroke:#33430d; }
+</style>
+<style id="codex-revision-v073259-css">
+/* ============================================================
+   v0.73.259 -- DARK MODE disamain dengan light mode (v0.73.251 s/d v0.73.258).
+   Semua aturan light-only sebelumnya dikasih padanan dark dengan nilai dark sendiri
+   (bukan fill hitam di atas desain light): kaca = fill hijau-tua tembus + teks krem + rim putih tipis.
+   Palet dark: html #141a0c, kartu rgb(25,31,15), ink #ece7da, aksen hijau #cfe6a0.
+   Selector pakai `:not(#lg259)` sebagai pengungkit specificity (tumpukan !important lama).
+   Light mode tidak disentuh.
+   ============================================================ */
+html.dark {
+  --lg-fill: rgba(40, 50, 24, 0.50);
+  --lg-ink: #ece7da;
+  --lg-rim: #fff;
+  --lg-rim-side: .30;
+  --lg-rim-flat: .07;
+  --lg-shadow: 0 6px 20px rgba(0, 0, 0, .38), inset 0 1px 1px rgba(255, 255, 255, .08), inset 0 -1px 1px rgba(255, 255, 255, .03);
+}
+html.dark:not(#lg259) .lg {
+  isolation: isolate;
+  background: var(--lg-fill) !important;
+  color: var(--lg-ink);
+  border: 0 !important;
+  box-shadow: var(--lg-shadow) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.5) !important;
+  backdrop-filter: blur(3px) saturate(1.5) !important;
+}
+html.dark:not(#lg259) .lg.lg-refract {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: var(--lg-bf) !important;
+}
+html.dark:not(#lg259) .lg > svg.lg-rim { display: block !important; }
+
+/* ---- header = warna html = strip status bar = theme-color ---- */
+html.dark:not(#lg259) body header,
+html.dark:not(#lg259) body:not(.viewer-mode) header,
+html.dark:not(#lg259) body.viewer-mode header {
+  background: #141a0c !important;
+  background-color: #141a0c !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.dark:not(#lg259) header::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  height: 14px;
+  background: linear-gradient(#141a0c, rgba(20, 26, 12, 0));
+  pointer-events: none;
+}
+html.dark:not(#lg259) body:not(.viewer-mode)::before {
+  background: #141a0c !important;
+  background-color: #141a0c !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  height: calc(env(safe-area-inset-top, 0px) + 1px) !important;
+}
+html.dark:not(#lg259) header .header-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 40px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  flex-wrap: nowrap !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  width: auto !important;
+}
+html.dark:not(#lg259) header .header-actions .icon-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--lg-ink) !important;
+  width: 33px !important;
+  height: 33px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+html.dark:not(#lg259) header .header-actions .off,
+html.dark:not(#lg259) header .header-actions #fbPushStatus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 8px !important;
+  font-size: 10px !important;
+}
+
+/* ---- dock bawah ---- */
+html.dark:not(#lg259) .bottom-nav { border-radius: 999px !important; }
+html.dark:not(#lg259) .bottom-nav::before,
+html.dark:not(#lg259) .bottom-nav::after { display: none !important; }
+html.dark:not(#lg259) .bottom-nav .dock-pill {
+  background: rgba(176, 208, 96, .20) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+}
+html.dark:not(#lg259) .bottom-nav .bottom-tab,
+html.dark:not(#lg259) .bottom-nav .bottom-tab.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+html.dark:not(#lg259) .bottom-nav .bottom-tab { color: var(--lg-ink) !important; }
+html.dark:not(#lg259) .bottom-nav .bottom-tab.active { color: #d6ebaa !important; }
+html.dark:not(#lg259) .bottom-nav .bottom-tab.active span,
+html.dark:not(#lg259) .bottom-nav .bottom-tab.active svg,
+html.dark:not(#lg259) .bottom-nav .bottom-tab.active svg use { color: #d6ebaa !important; stroke: #d6ebaa; }
+html.dark:not(#lg259) .bottom-nav .format-badge {
+  background: rgba(255, 255, 255, .08) !important;
+  border: 0 !important;
+  color: #cfe6a0 !important;
+}
+
+/* ---- popover skor (pekat) ---- */
+html.dark:not(#lg259) .score-quick-pick.lg {
+  --lg-fill: rgba(28, 36, 17, .92);
+  border-radius: 22px !important;
+}
+html.dark:not(#lg259) .score-quick-pick.lg .score-quick-chip:not(.on) {
+  background: rgba(255, 255, 255, .09) !important;
+  border-color: rgba(255, 255, 255, .10) !important;
+  color: #ece7da !important;
+}
+
+/* ---- toast, Back to Live, Close modal, Back klub ---- */
+html.dark:not(#lg259) #appToast.lg,
+html.dark:not(#lg259) .toast.lg {
+  color: #d6ebaa !important;
+  border-radius: 999px !important;
+  padding: 11px 20px !important;
+}
+html.dark:not(#lg259) #viewerLiveBtn.lg {
+  --lg-fill: rgba(201, 169, 97, .34);
+  color: #f6e3ac !important;
+  border-radius: 999px !important;
+}
+html.dark:not(#lg259) .modal [data-close].lg,
+html.dark:not(#lg259) .modal-header-row .ghost-btn.lg {
+  border-radius: 999px !important;
+  color: var(--lg-ink) !important;
+}
+html.dark:not(#lg259) #ktkBack.lg {
+  color: #d6ebaa !important;
+  border-radius: 999px !important;
+}
+
+/* ---- kartu ROUND atas, tombol ronde, tombol aksi (bahan = kartu court) ---- */
+html.dark:not(#lg259) body .sb-topbar {
+  background: #191f0f !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .30), 0 2px 6px rgba(0, 0, 0, .20) !important;
+}
+html.dark:not(#lg259) body .round-pill:not(.active) {
+  background: #191f0f !important;
+  background-image: none !important;
+  border: 1px solid rgba(176, 208, 96, .30) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+}
+html.dark:not(#lg259) body .ghost-btn.sb-action-sm {
+  background: #191f0f !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, .10) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .26), 0 1px 3px rgba(0, 0, 0, .18) !important;
+}
+/* Hapus Round = teks merah tanpa kotak; Next Round "belum bisa" tetap terbaca */
+html.dark:not(#lg259) body [data-action="delete"].ghost-btn {
+  background: transparent !important; box-shadow: none !important; border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  color: #ec8a85 !important; font-weight: 700; background-image: none !important;
+}
+html.dark:not(#lg259) body [data-action="delete"].ghost-btn::before,
+html.dark:not(#lg259) body [data-action="delete"].ghost-btn::after { display: none !important; }
+html.dark:not(#lg259) body [data-action="next"].is-blocked {
+  opacity: 1 !important; background: #35431b !important; background-image: none !important;
+  color: #d6e6b0 !important; box-shadow: none !important;
+}
+html.dark:not(#lg259) body [data-action="next"].is-blocked svg { stroke: #d6e6b0; }
+
+/* ---- kartu profil pemain: scrim gelap + panel kaca ---- */
+html.dark:not(#lg259) #playerProfileModal {
+  background: rgba(4, 7, 2, 0.42) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.2) !important;
+  backdrop-filter: blur(6px) saturate(1.2) !important;
+}
+html.dark:not(#lg259) .pp-panel.lg {
+  --lg-fill: rgba(30, 38, 18, 0.62);
+  border-radius: 28px 28px 0 0 !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.6) !important;
+  backdrop-filter: blur(22px) saturate(1.6) !important;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, .45), inset 0 1.5px 1px rgba(255, 255, 255, .16) !important;
+}
+html.dark:not(#lg259) .pp-panel.lg.lg-refract {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: var(--lg-bf) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.dark:not(#lg259) .lg { --lg-fill: #1d2511; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html.dark:not(#lg259) .pp-panel.lg { --lg-fill: #1d2511; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
 </style>
 </body>
 </html>
