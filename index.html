@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.257</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.258</div>
     </div>
   </div>
 
@@ -8219,6 +8219,7 @@ function syncNextBtnState() {
     state.currentRoundIdx === state.rounds.length - 1;
   document.querySelectorAll('[data-action="next"]').forEach(b => {
     b.disabled = false;
+    b.classList.toggle('is-blocked', !!blocked);
     b.style.opacity = blocked ? '0.4' : '1';
     b.style.pointerEvents = 'auto';
     b.style.cursor = 'pointer';
@@ -8370,7 +8371,7 @@ function renderAll() {
   if (actionsEl && !IS_VIEWER) actionsEl.style.display = '';
   renderOverview();
   document.getElementById('formatBadge').textContent = state.started
-    ? (state.ended ? `Final · ${formatLabel(state.format)}` : `${formatLabel(state.format)} · ${modeLabel(state.mode)}`)
+    ? (state.ended ? `Final · ${formatLabel(state.format)}` : `${formatLabel(state.format).replace(/^Individual /,'')} · ${modeLabel(state.mode)}`)
     : 'Setup';
 
   // Show row2 (nav + format badge) only when tournament started
@@ -8382,7 +8383,7 @@ function renderAll() {
 
   const tnDisplay = document.getElementById('tournamentNameDisplay');
   if (state.started) {
-    if (tnDisplay) { tnDisplay.style.display = 'block'; tnDisplay.textContent = state.tournamentName || '—'; }
+    if (tnDisplay) { tnDisplay.style.display = state.tournamentName ? 'block' : 'none'; tnDisplay.textContent = state.tournamentName || ''; }
   } else {
     if (tnDisplay) tnDisplay.style.display = 'none';
   }
@@ -8462,8 +8463,10 @@ function renderAll() {
   // Tournament name in footer
   const _tnEl = document.getElementById('tournamentNameDisplay');
   if (_tnEl) {
-    if (state.started) {
-      _tnEl.textContent = state.tournamentName || '—';
+    if (state.started && !state.tournamentName) {
+      _tnEl.textContent = ''; _tnEl.style.cssText = 'display:none!important;'; // v0.73.258: strip kosong "—" dibuang
+    } else if (state.started) {
+      _tnEl.textContent = state.tournamentName;
       // darklab: warna inline !important gak bisa dikalah CSS, jadi harus
       // theme-aware di sini. Toggle live di-handle darklab-v1-js.
       const _tnColor = document.documentElement.classList.contains('dark') ? 'rgba(236,231,218,0.82)' : '#6c8633';
@@ -8538,7 +8541,7 @@ function renderOverview() {
   // Top bar
   document.getElementById('liveRoundNum').textContent = state.currentRoundIdx + 1;
   const totalRounds = state.rounds.length;
-  document.getElementById('liveRoundMeta').textContent = `of ${totalRounds} · ${modeLabel(state.mode)}`;
+  document.getElementById('liveRoundMeta').textContent = `of ${totalRounds}`; // v0.73.258: mode sudah tampil di badge nav bawah
   document.getElementById('standingNameCol').textContent = isTeam() ? 'Pair' : 'Player';
 
   // Render court cards
@@ -29542,6 +29545,7 @@ html.dark body #onboardingScreen .onboarding-logo {
         var blocked = typeof roundFullyScored === 'function' && !roundFullyScored(round);
         document.querySelectorAll('[data-action="next"]').forEach(function (b) {
           if (state.ended) return;
+          b.classList.toggle('is-blocked', !!blocked);
           b.style.opacity = blocked ? '0.4' : '1';
         });
       } catch (e) {}
@@ -45903,6 +45907,20 @@ html:not(.dark) .score-quick-pick.lg .score-quick-chip:not(.on) {
 <style id="codex-revision-v073257-css">
 /* v0.73.257 -- unslop-ui B4: angka ronde dan stepper selebar sama, tidak goyang saat berubah */
 .sb-round-num, .stepper .stepper-input { font-variant-numeric: tabular-nums; }
+</style>
+<style id="codex-revision-v073258-css">
+/* v0.73.258 -- unslop-ui: Hapus Round = teks merah tanpa kotak; Next Round "belum bisa" tetap terbaca (bukan opacity .4) */
+html:not(.dark):not(#lg258) body [data-action="delete"].ghost-btn{
+  background:transparent !important; box-shadow:none !important; border:0 !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  color:#a83a3a !important; font-weight:700; background-image:none !important;
+}
+html:not(.dark):not(#lg258) body [data-action="delete"].ghost-btn::before,
+html:not(.dark):not(#lg258) body [data-action="delete"].ghost-btn::after{ display:none !important; }
+html:not(.dark):not(#lg258) body [data-action="next"].is-blocked{
+  opacity:1 !important; background:#d3dcb8 !important; background-image:none !important; color:#33430d !important; box-shadow:none !important;
+}
+html:not(.dark):not(#lg258) body [data-action="next"].is-blocked svg{ stroke:#33430d; }
 </style>
 </body>
 </html>
