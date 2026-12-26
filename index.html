@@ -46398,6 +46398,11 @@ html:not(#lg265) #bottomNav .bottom-tab-center { align-self: center; }
 @media (prefers-reduced-transparency: reduce) {
   html:not(#lg265) #bottomNav::before, html:not(#lg265) #bottomNav::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+/* ganti tema (circular reveal, class pt-vtx): lapis blur kuat dimatikan selama reveal, lalu
+   dimunculkan halus setelahnya. Mengurangi beban GPU saat snapshot View Transition berjalan
+   (dugaan penyebab patah-patah di iPhone; di Chrome tidak terlihat bedanya). */
+html:not(#lg265) #bottomNav::after { opacity: 1; transition: opacity .28s ease-out; }
+html.pt-vtx:not(#lg265) #bottomNav::after { opacity: 0 !important; transition: none !important; }
 </style>
 </body>
 </html>
