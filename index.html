@@ -3991,11 +3991,11 @@ try {
           </div>
           <div class="format-card" data-format="mixicano">
             <h3>Mix-Mexicano</h3>
-            <p>Mixed pairs, Mexicano-style. Partner rotate by standings. 1 per kubu per team (gender / posisi / custom). Individual points.</p>
+            <p>Mixed pairs. Partner rotate by standings. 1 per kubu per team. Individual points.</p>
           </div>
           <div class="format-card" data-format="mix_americano">
             <h3>Mix-Americano</h3>
-            <p>Mixed pairs, Americano-style. Partner rotate round-robin. 1 per kubu per team (gender / posisi / custom). Individual points. Fair sit-out.</p>
+            <p>Mixed pairs. Partner rotate round-robin. 1 per kubu per team. Fair sit-out.</p>
           </div>
           <div class="format-card" data-format="team_mexicano">
             <h3>Team Mexicano</h3>
@@ -4007,15 +4007,15 @@ try {
           </div>
           <div class="format-card" data-format="ind_koth">
             <h3>Individual King of the Court</h3>
-            <p>Court ladder: menang naik court, kalah turun. Partner diacak tiap round. Individual points. Antrean kalau pemain lebih dari slot.</p>
+            <p>Court ladder: menang naik, kalah turun. Partner diacak tiap round. Individual points.</p>
           </div>
           <div class="format-card" data-format="team_koth">
             <h3>Team King of the Court</h3>
-            <p>Fix pair. Court ladder: menang naik court, kalah turun. Pair points. Antrean kalau pair lebih dari slot.</p>
+            <p>Fix pair. Court ladder: menang naik, kalah turun. Pair points.</p>
           </div>
           <div class="format-card" data-format="club_sparing">
             <h3>Club Sparing</h3>
-            <p>Antar klub. Tiap match dipaksa lintas klub (Klub A vs Klub B). Partner tetap (fix pair) atau rotasi (lineup diisi per game). Skor + pemenang kategori dihitung terpisah dari klasemen pair.</p>
+            <p>Antar klub. Tiap match lintas klub. Partner tetap atau rotasi. Skor terpisah dari klasemen pair.</p>
           </div>
           <div class="format-card locked" data-format="tourney" id="tourneyFormatCard">
             <h3><svg class="icn" width="14" height="14" style="vertical-align:-2px;margin-right:4px;"><use href="#i-trophy"/></svg>Tournament <span class="lock-badge" id="tourneyLock"><svg class="icn" width="11" height="11" style="vertical-align:-1px;"><use href="#i-lock"/></svg></span></h3>
@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.261</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.265</div>
     </div>
   </div>
 
@@ -46237,6 +46237,167 @@ html.dark:not(#lg261) header .header-actions .off {
   height: 20px !important;
 }
 html.dark:not(#lg261) header .header-actions { gap: 4px !important; }
+</style>
+<style id="codex-revision-v073262-css">
+/* v0.73.262 -- unslop-ui A1: garis warna di sisi kiri baris podium Klasemen dibuang.
+   Arti medali sudah dibawa badge nomor (emas/perak/perunggu) dan wash tipis. */
+html body #standingBody tr.standing-top3 td:first-child::before,
+html body #standingBody tr.standing-top3 + tr.standing-form-row td:first-child::before{ display:none !important; }
+</style>
+<style id="codex-revision-v073263-css">
+/* v0.73.263 -- unslop-ui A10/A2/A6 */
+/* A2: deskripsi kartu format 2 baris, bukan terpotong di tengah kata */
+html body #view-setup .format-card p{ -webkit-line-clamp:2 !important; }
+/* A6: Hapus Semua Nama = teks merah tanpa kotak (aksi destruktif jangan sebobot aksi biasa) */
+html:not(.dark):not(#lg263) body #resetNamesBtn::before, html:not(.dark):not(#lg263) body #resetNamesBtn::after{ display:none !important; }
+html:not(.dark):not(#lg263) body #resetNamesBtn{
+  background:transparent !important; background-image:none !important; box-shadow:none !important; border:0 !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; color:#a83a3a !important; font-weight:700;
+}
+html:not(.dark):not(#lg263) body #resetNamesBtn{ filter:none !important; outline:0 !important; }
+html.dark:not(#lg263) body #resetNamesBtn{ background:transparent !important; box-shadow:none !important; border:0 !important; color:#ff8a80 !important; font-weight:700; }
+/* A10: Klasemen kosong = satu pesan, bukan 16 baris strip */
+#sbPageStandings .standing-empty{ display:none; padding:28px 16px; text-align:center; font-weight:700; color:var(--cream-dim,#6f7a5c); }
+#sbPageStandings.no-scores .standing-empty{ display:block; }
+#sbPageStandings.no-scores #bonusLegend,
+#sbPageStandings.no-scores #standingTable,
+#sbPageStandings.no-scores .sb-standings-controls{ display:none !important; }
+</style>
+<script id="codex-revision-v073263-js">
+/* v0.73.263 -- Klasemen: empty state sampai ada satu game yang sudah main */
+(function(){
+  function sync(){
+    try{
+      var pg=document.getElementById('sbPageStandings'); if(!pg||typeof computeStandings!=='function'||typeof state==='undefined'||!state.started) return;
+      var e=pg.querySelector('.standing-empty');
+      if(!e){ e=document.createElement('div'); e.className='standing-empty'; e.setAttribute('role','status'); e.textContent='Belum ada skor'; var w=pg.querySelector('.sb-standings-wrap'); (w||pg).prepend(e); }
+      pg.classList.toggle('no-scores', !computeStandings().some(function(r){return r.games>0;}));
+    }catch(err){}
+  }
+  var orig=window.updateStandingTable;
+  if(typeof orig==='function'){ window.updateStandingTable=function(){ var r=orig.apply(this,arguments); sync(); return r; }; }
+})();
+</script>
+<style id="codex-revision-v073265-css">
+/* ============================================================
+   v0.73.265 -- DOCK BAWAH gaya baru (light + dark): tanpa kapsul, konten memudar di bawahnya
+   (fade + blur bertahap), tab cuma ikon (label disembunyikan, tetap ada buat screen reader),
+   tab aktif = oval kaca dengan ikon lebih tebal. Tab dan tujuan tidak berubah. Badge format
+   di tengah dibiarkan sebagai teks kecil tanpa pil. Posisi/geser dock-pill dan glue keyboard
+   v0.73.254 tidak disentuh. Selector pakai :not(#lg265) buat menang atas tumpukan !important lama.
+   ============================================================ */
+html:not(#lg265) #bottomNav {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 8px 18px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  align-items: flex-start !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  gap: 8px !important;
+  overflow: visible !important; /* aturan lama overflow:hidden memotong lapisan fade di atas dock */
+}
+html:not(#lg265) #bottomNav > svg.lg-rim { display: none !important; }
+/* fade + frosted bertahap: dua lapis blur (halus lalu kuat), masing-masing di-mask dengan
+   kurva easing (smoothstep) supaya tidak ada tepi di mana pun, plus kabut warna dengan stop easing. */
+html:not(#lg265) #bottomNav::before,
+html:not(#lg265) #bottomNav::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute !important;
+  left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+html:not(#lg265) #bottomNav::before {
+  top: -78px;
+  -webkit-backdrop-filter: blur(5px) saturate(1.3);
+  backdrop-filter: blur(5px) saturate(1.3);
+  -webkit-mask-image: linear-gradient(to top, #000 0, rgba(0,0,0,.97) 18%, rgba(0,0,0,.86) 34%, rgba(0,0,0,.62) 50%, rgba(0,0,0,.34) 66%, rgba(0,0,0,.12) 82%, rgba(0,0,0,.03) 93%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0, rgba(0,0,0,.97) 18%, rgba(0,0,0,.86) 34%, rgba(0,0,0,.62) 50%, rgba(0,0,0,.34) 66%, rgba(0,0,0,.12) 82%, rgba(0,0,0,.03) 93%, transparent 100%);
+}
+html:not(#lg265) #bottomNav::after {
+  top: -36px;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-mask-image: linear-gradient(to top, #000 0, rgba(0,0,0,.94) 30%, rgba(0,0,0,.66) 52%, rgba(0,0,0,.28) 72%, rgba(0,0,0,.06) 90%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0, rgba(0,0,0,.94) 30%, rgba(0,0,0,.66) 52%, rgba(0,0,0,.28) 72%, rgba(0,0,0,.06) 90%, transparent 100%);
+}
+html:not(.dark):not(#lg265) #bottomNav::before {
+  background: linear-gradient(to top, rgba(245,240,230,.70) 0, rgba(245,240,230,.60) 25%, rgba(245,240,230,.38) 50%, rgba(245,240,230,.14) 72%, rgba(245,240,230,.03) 90%, rgba(245,240,230,0) 100%);
+}
+html.dark:not(#lg265) #bottomNav::before {
+  background: linear-gradient(to top, rgba(20,26,12,.70) 0, rgba(20,26,12,.60) 25%, rgba(20,26,12,.38) 50%, rgba(20,26,12,.14) 72%, rgba(20,26,12,.03) 90%, rgba(20,26,12,0) 100%);
+}
+/* tab: cuma ikon */
+html:not(#lg265) #bottomNav .bottom-tab {
+  width: 76px !important;
+  min-width: 0 !important;
+  height: 52px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+html:not(#lg265) #bottomNav .bottom-tab-label {
+  position: absolute !important;
+  width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  margin: 0 !important; padding: 0 !important;
+}
+html:not(#lg265) #bottomNav .bottom-tab .icn,
+html:not(#lg265) #bottomNav .bottom-tab-icon svg { width: 25px !important; height: 25px !important; }
+html:not(#lg265) #bottomNav .bottom-tab .icn { stroke-width: 1.8; }
+/* aktif: ikon lebih tebal (gear/list garis, kalau diisi jadi blob) */
+html:not(#lg265) #bottomNav .bottom-tab.active .icn { stroke-width: 2.3; }
+/* oval kaca tab aktif */
+html:not(.dark):not(#lg265) #bottomNav .dock-pill {
+  background: rgba(255,255,255,.72) !important;
+  border: .6px solid rgba(0,0,0,.10) !important;
+  box-shadow: 0 6px 18px rgba(44,68,0,.10), inset 0 1px 1px rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.5) !important;
+  backdrop-filter: blur(10px) saturate(1.5) !important;
+  border-radius: 999px !important;
+}
+html.dark:not(#lg265) #bottomNav .dock-pill {
+  background: rgba(255,255,255,.12) !important;
+  border: .6px solid rgba(255,255,255,.20) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 1px 1px rgba(255,255,255,.14) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4) !important;
+  backdrop-filter: blur(10px) saturate(1.4) !important;
+  border-radius: 999px !important;
+}
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab { color: #161616 !important; }
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab:not(.active) { color: #5b5f52 !important; }
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab span,
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab svg,
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab svg use { color: inherit !important; }
+html.dark:not(#lg265) #bottomNav .bottom-tab.active,
+html.dark:not(#lg265) #bottomNav .bottom-tab.active span,
+html.dark:not(#lg265) #bottomNav .bottom-tab.active svg { color: #ece7da !important; stroke: currentColor; }
+html.dark:not(#lg265) #bottomNav .bottom-tab:not(.active),
+html.dark:not(#lg265) #bottomNav .bottom-tab:not(.active) span,
+html.dark:not(#lg265) #bottomNav .bottom-tab:not(.active) svg { color: rgba(236,231,218,.62) !important; }
+html:not(.dark):not(#lg265) #bottomNav .bottom-tab.active svg { stroke: currentColor; }
+/* badge format: teks kecil, tanpa pil */
+html:not(#lg265) #bottomNav .format-badge {
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 10px !important;
+  letter-spacing: .8px !important;
+  padding: 0 !important;
+  align-self: center;
+}
+html:not(.dark):not(#lg265) #bottomNav .format-badge { color: #5b6a3a !important; }
+html.dark:not(#lg265) #bottomNav .format-badge { color: rgba(207,230,160,.75) !important; }
+html:not(#lg265) #bottomNav .bottom-tab-center { align-self: center; }
+@media (prefers-reduced-transparency: reduce) {
+  html:not(#lg265) #bottomNav::before, html:not(#lg265) #bottomNav::after { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 </style>
 </body>
 </html>
