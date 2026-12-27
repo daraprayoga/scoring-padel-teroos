@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.264</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.266</div>
     </div>
   </div>
 
@@ -8541,7 +8541,7 @@ function renderOverview() {
   // Top bar
   document.getElementById('liveRoundNum').textContent = state.currentRoundIdx + 1;
   const totalRounds = state.rounds.length;
-  document.getElementById('liveRoundMeta').textContent = `of ${totalRounds}`; // v0.73.258: mode sudah tampil di badge nav bawah
+  document.getElementById('liveRoundMeta').textContent = IS_VIEWER ? `of ${totalRounds} · ${modeLabel(state.mode)}` : `of ${totalRounds}`; // v0.73.266: viewer gak punya nav bawah, mode skor harus tetap kelihatan
   document.getElementById('standingNameCol').textContent = isTeam() ? 'Pair' : 'Player';
 
   // Render court cards
