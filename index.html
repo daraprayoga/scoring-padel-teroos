@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.266</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.267</div>
     </div>
   </div>
 
@@ -46278,5 +46278,69 @@ html.dark:not(#lg263) body #resetNamesBtn{ background:transparent !important; bo
   if(typeof orig==='function'){ window.updateStandingTable=function(){ var r=orig.apply(this,arguments); sync(); return r; }; }
 })();
 </script>
+<style id="codex-revision-v073267-css">
+/* ============================================================
+   v0.73.267 -- liquid glass BERWARNA (ref Oka: pill biru "new posts" = tint padat + rim terang,
+   bar ungu "is speaking" = tint pucat + rim lebih gelap + highlight putih di dalam).
+   Dipakai hanya di 3 tempat di mana warna membawa arti, pakai warna app (hijau, emas, merah/amber):
+   (1) chip status OFFLINE / LIVE / gagal di pill header, (2) tab aktif di dock (hijau pucat),
+   (3) tombol Back to Live viewer (emas padat). Toast tetap netral (isinya campur info dan error).
+   Rim pakai inset box-shadow, bukan border, supaya ukuran tidak berubah. Light dan dark punya nilai sendiri.
+   End tetap solid, Podium sudah emas kaca (v260).
+   ============================================================ */
+/* ---- (1) chip status di pill header ---- */
+html:not(.dark):not(#lg267) header .header-actions #fbPushStatus {
+  border-radius: 999px !important;
+  background: rgba(180, 83, 9, .16) !important;
+  color: #9a4707 !important;
+  box-shadow: inset 0 0 0 1px rgba(180, 83, 9, .42), inset 0 1px 1px rgba(255, 255, 255, .65) !important;
+}
+html:not(.dark):not(#lg267) header .header-actions #fbPushStatus.ok {
+  background: rgba(103, 131, 43, .20) !important;
+  color: #3d5712 !important;
+  box-shadow: inset 0 0 0 1px rgba(82, 102, 39, .45), inset 0 1px 1px rgba(255, 255, 255, .65) !important;
+}
+html:not(.dark):not(#lg267) header .header-actions #fbPushStatus.fail {
+  background: rgba(160, 56, 56, .15) !important;
+  color: #8a2c2c !important;
+  box-shadow: inset 0 0 0 1px rgba(160, 56, 56, .42), inset 0 1px 1px rgba(255, 255, 255, .65) !important;
+}
+html.dark:not(#lg267) header .header-actions #fbPushStatus {
+  border-radius: 999px !important;
+  background: rgba(224, 163, 92, .20) !important;
+  color: #f0b878 !important;
+  box-shadow: inset 0 0 0 1px rgba(224, 163, 92, .50), inset 0 1px 1px rgba(255, 255, 255, .14) !important;
+}
+html.dark:not(#lg267) header .header-actions #fbPushStatus.ok {
+  background: rgba(150, 190, 70, .22) !important;
+  color: #cfe6a0 !important;
+  box-shadow: inset 0 0 0 1px rgba(176, 208, 96, .50), inset 0 1px 1px rgba(255, 255, 255, .14) !important;
+}
+html.dark:not(#lg267) header .header-actions #fbPushStatus.fail {
+  background: rgba(220, 100, 100, .22) !important;
+  color: #f0a09b !important;
+  box-shadow: inset 0 0 0 1px rgba(224, 138, 138, .50), inset 0 1px 1px rgba(255, 255, 255, .14) !important;
+}
+/* ---- (2) tab aktif dock: hijau pucat, rim hijau, highlight putih ---- */
+html:not(.dark):not(#lg267) .bottom-nav .dock-pill {
+  background: rgba(103, 131, 43, .24) !important;
+  box-shadow: inset 0 0 0 1px rgba(82, 102, 39, .38), inset 0 1px 1px rgba(255, 255, 255, .70), inset 0 -1px 1px rgba(255, 255, 255, .25) !important;
+}
+html.dark:not(#lg267) .bottom-nav .dock-pill {
+  background: rgba(176, 208, 96, .24) !important;
+  box-shadow: inset 0 0 0 1px rgba(176, 208, 96, .45), inset 0 1px 1px rgba(255, 255, 255, .18), inset 0 -1px 1px rgba(255, 255, 255, .05) !important;
+}
+/* ---- (3) Back to Live: emas padat + rim terang ---- */
+html:not(.dark):not(#lg267) #viewerLiveBtn.lg {
+  --lg-fill: rgba(214, 168, 52, .82);
+  color: #2a1e05 !important;
+  box-shadow: 0 6px 18px rgba(177, 138, 40, .32), inset 0 0 0 1px rgba(255, 226, 140, .95), inset 0 1px 1px rgba(255, 255, 255, .8), inset 0 -1px 1px rgba(255, 255, 255, .3) !important;
+}
+html.dark:not(#lg267) #viewerLiveBtn.lg {
+  --lg-fill: rgba(160, 124, 40, .72);
+  color: #fff4d4 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(246, 223, 162, .70), inset 0 1px 1px rgba(255, 255, 255, .30), inset 0 -1px 1px rgba(255, 255, 255, .08) !important;
+}
+</style>
 </body>
 </html>
