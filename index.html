@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.269</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.271</div>
     </div>
   </div>
 
@@ -46342,58 +46342,7 @@ html.dark:not(#lg267) #viewerLiveBtn.lg {
   box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(246, 223, 162, .70), inset 0 1px 1px rgba(255, 255, 255, .30), inset 0 -1px 1px rgba(255, 255, 255, .08) !important;
 }
 </style>
-<script id="codex-revision-v073268-js">
-/* v0.73.268 -- input skor selalu tampil dua digit (4 -> 04). Display-only:
-   state tetap angka biasa (applyScoreInput parseInt "04" = 4). Ketik digit baru
-   = geser kalkulator (04 + 1 -> 41), jadi max 99. Kosong dibiarin kosong. */
-(function () {
-  var SEL = '.sb-score-input';
-  function pad(v) { return v.length === 1 ? '0' + v : v; }
-  function padInput(inp, force) {
-    if (!inp || inp === document.activeElement && !force) return;
-    var v = inp.value;
-    if (/^\d$/.test(v)) inp.value = '0' + v;
-  }
-  function padAll(root) {
-    (root || document).querySelectorAll(SEL).forEach(function (i) { padInput(i); });
-  }
-  // capture: sebelum handler base, buang digit lama biar tinggal 2 digit terakhir
-  document.addEventListener('input', function (e) {
-    var t = e.target;
-    if (!t || !t.matches || !t.matches(SEL)) return;
-    var d = t.value.replace(/[^0-9]/g, '');
-    if (d.length > 2) t.value = d.slice(-2);
-  }, true);
-  // bubble: setelah handler base, tampilkan 2 digit (kecuali lagi hapus)
-  document.addEventListener('input', function (e) {
-    var t = e.target;
-    if (!t || !t.matches || !t.matches(SEL)) return;
-    if (e.inputType && e.inputType.indexOf('delete') === 0) return;
-    padInput(t, true);
-  });
-  document.addEventListener('focusout', function (e) {
-    if (e.target && e.target.matches && e.target.matches(SEL)) padInput(e.target, true);
-  });
-  // refreshCourtCard nulis ulang value tanpa pad
-  var _rcc = window.refreshCourtCard;
-  if (typeof _rcc === 'function') {
-    window.refreshCourtCard = function (mIdx) {
-      var r = _rcc.apply(this, arguments);
-      var card = document.querySelector('.sb-court-card[data-court-idx="' + mIdx + '"]') || document;
-      padAll(card);
-      return r;
-    };
-    try { refreshCourtCard = window.refreshCourtCard; } catch (e) {}
-  }
-  // render baru (renderCourts, tourney, dll)
-  var raf = 0;
-  new MutationObserver(function () {
-    if (raf) return;
-    raf = requestAnimationFrame(function () { raf = 0; padAll(); });
-  }).observe(document.body, { childList: true, subtree: true });
-  padAll();
-})();
-</script>
+<script id="codex-revision-v073268-js">/* v0.73.268 (padding dua digit) DICABUT di v0.73.270: Oka mau angka tunggal (0, 4). Blok dikosongkan, bukan dihapus. */</script>
 <style id="codex-revision-v073269-css">
 /* v0.73.269 -- legend Player Status: titik (glyph ●, baseline beda sama teks 12px) diganti
    lingkaran CSS 10px, dibungkus .lg269-item inline-flex align center biar sejajar tengah
@@ -46405,5 +46354,39 @@ html.dark:not(#lg267) #viewerLiveBtn.lg {
   border-radius: 50%; background: currentColor; font-size: 0 !important; line-height: 0 !important; overflow: hidden;
 }
 </style>
+<script id="codex-revision-v073271-js">
+/* v0.73.271 -- fix "isi 4 jadi 04". Akar: focus nge-select() isi kotak, tapi tap/klik
+   (mouseup/touchend, caret Android) ngebatalin seleksi, jadi digit nyambung di samping
+   "0" lama. Fix 2 lapis: (1) re-select setelah pointerup; (2) capture 'input' sebelum
+   handler base: buang nol di depan ("04" -> "4", "00" -> "0"; "40" tetap 40). */
+(function () {
+  var SEL = '.sb-score-input';
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches(SEL)) return;
+    var d = t.value.replace(/[^0-9]/g, '');
+    var n = d.replace(/^0+(?=\d)/, '');
+    if (n !== t.value) t.value = n;
+  }, true);
+  function reselect(e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches(SEL)) return;
+    setTimeout(function () {
+      if (document.activeElement === t) { try { t.select(); } catch (_) {} }
+    }, 0);
+  }
+  document.addEventListener('pointerup', reselect, true);
+  document.addEventListener('touchend', reselect, true);
+  document.addEventListener('click', reselect, true);
+  document.addEventListener('mouseup', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches(SEL) && t.__fresh) { e.preventDefault(); t.__fresh = false; }
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches(SEL)) { t.__fresh = true; reselect(e); }
+  });
+})();
+</script>
 </body>
 </html>
