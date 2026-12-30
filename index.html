@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.272</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.273</div>
     </div>
   </div>
 
@@ -46397,5 +46397,46 @@ html:not(.dark) body:not(.viewer-mode)::before {
   height: calc(env(safe-area-inset-top, 0px) + min(1px, calc(env(safe-area-inset-top, 0px) * 1000))) !important;
 }
 </style>
+<script id="codex-revision-v073273-js">
+/* v0.73.273 -- popover skor (chip 0-4) nempel di kotak yang lagi diisi, bukan nyasar ke kartu lain.
+   Akar (iPhone, keyboard buka): popover `position:fixed` dihitung dari getBoundingClientRect, tapi iOS
+   menggeser/pan layar SETELAH posisi dihitung dan event-nya gak selalu kepanggil (ada 2 penghitung
+   saling timpa: placePanel v0.7x pakai innerHeight, place() v0.73.256 pakai visualViewport).
+   Fix: popover dipindah ke `position:absolute` (koordinat dokumen = rect + scroll), jadi ikut
+   kotaknya walau layar di-pan/scroll, dan satu loop rAF selama popover tampil jadi penghitung
+   tunggal (menang atas dua yang lama). Atas/bawah diputuskan dari area terlihat visualViewport. */
+(function(){
+  function isScore(el){ return !!(el && el.classList && el.classList.contains('sb-score-input')); }
+  var running = false;
+  function place(){
+    var p = document.querySelector('.score-quick-pick'), a = document.activeElement;
+    if (!p || !isScore(a)) return false;
+    var r = a.getBoundingClientRect(), vv = window.visualViewport;
+    var sx = window.pageXOffset || 0, sy = window.pageYOffset || 0;
+    var vw = vv ? vv.width : window.innerWidth, vh = vv ? vv.height : window.innerHeight;
+    var vTop = (vv ? vv.pageTop : sy), vLeft = (vv ? vv.pageLeft : sx);
+    var pw = p.offsetWidth || 200, ph = p.offsetHeight || 44;
+    var left = r.left + sx + r.width / 2 - pw / 2;
+    left = Math.max(vLeft + 8, Math.min(left, vLeft + vw - pw - 8));
+    var inpTop = r.top + sy, inpBottom = r.bottom + sy;
+    var top = inpBottom + 8;
+    if (top + ph > vTop + vh - 12) top = inpTop - ph - 8;
+    top = Math.max(vTop + 8, top);
+    p.style.setProperty('position', 'absolute', 'important');
+    p.style.setProperty('left', left + 'px', 'important');
+    p.style.setProperty('top', top + 'px', 'important');
+    return true;
+  }
+  function loop(){
+    if (!place()) { running = false; return; }
+    requestAnimationFrame(loop);
+  }
+  function start(){ if (running) return; running = true; requestAnimationFrame(loop); }
+  document.addEventListener('focusin', function(e){
+    if (!isScore(e.target)) return;
+    [0, 30, 120].forEach(function(ms){ setTimeout(start, ms); });
+  });
+})();
+</script>
 </body>
 </html>
