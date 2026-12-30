@@ -4259,7 +4259,7 @@ try {
       <div class="card" id="resetBtnSetupSlot" style="display:none;">
         <div class="card-title">Zona Bahaya</div>
       </div>
-      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.271</div>
+      <div style="text-align:center;font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--cream-dim);opacity:0.55;padding-bottom:20px;">padel.teroos scoring · v0.73.272</div>
     </div>
   </div>
 
@@ -46388,5 +46388,14 @@ html.dark:not(#lg267) #viewerLiveBtn.lg {
   });
 })();
 </script>
+<style id="codex-revision-v073272-css">
+/* v0.73.272 -- garis putih 1px di paling atas layar Android (kelihatan jelas di atas plakat
+   Champions yang gelap). AKAR: strip status bar `body::before` (fixed, z 99999) di v0.73.253 dikasih
+   tinggi env(safe-area-inset-top)+1px. Di Android env() = 0, jadi strip tetap 1px cream dan nongol
+   di atas semuanya. FIX: +1px cuma dipakai kalau safe-area > 0 (iOS); di Android tinggi jadi 0. */
+html:not(.dark) body:not(.viewer-mode)::before {
+  height: calc(env(safe-area-inset-top, 0px) + min(1px, calc(env(safe-area-inset-top, 0px) * 1000))) !important;
+}
+</style>
 </body>
 </html>
